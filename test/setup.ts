@@ -1,5 +1,5 @@
 import { cleanup } from "@testing-library/svelte";
-import { afterEach } from "vite-plus/test";
+import { afterEach, beforeEach, vi } from "vite-plus/test";
 
 declare global {
 	var __UI_SDK_STRICT__: boolean | undefined;
@@ -30,4 +30,14 @@ document.head.append(
 	}),
 );
 
-afterEach(cleanup);
+// A warning a test doesn't expect, by spying on it itself, fails the test.
+beforeEach(() => {
+	vi.spyOn(console, "warn").mockImplementation((...args: unknown[]) => {
+		throw new Error(`Unexpected console warning: ${args.map(String).join(" ")}`);
+	});
+});
+
+afterEach(() => {
+	cleanup();
+	vi.restoreAllMocks();
+});
