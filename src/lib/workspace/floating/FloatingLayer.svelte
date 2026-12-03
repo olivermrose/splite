@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { getView } from "../context.svelte";
+	import type { FloatingTabsetNode } from "../model/index";
 	import FloatingTabset from "./FloatingTabset.svelte";
 
 	interface Box {
@@ -27,6 +28,24 @@
 		if (kept.length !== order.length || kept.some((id, index) => id !== order[index])) {
 			order = kept;
 		}
+	});
+
+	interface Entry {
+		id: string;
+		stack: number;
+		tabset: FloatingTabsetNode;
+	}
+
+	// Read from the model directly, so a tabset that leaves the model leaves
+	// this list in the same update and its view is destroyed, not handed an
+	// undefined tabset before `order` catches up.
+	const entries = $derived.by(() => {
+		const floating = view.model.floating ?? [];
+
+		return order.flatMap((id): Entry[] => {
+			const stack = floating.findIndex((tabset) => tabset.id === id);
+			return stack === -1 ? [] : [{ id, stack, tabset: floating[stack] }];
+		});
 	});
 
 	let box = $state<Box>();
@@ -79,12 +98,7 @@
 	style:width={box ? `${box.width}px` : undefined}
 	style:height={box ? `${box.height}px` : undefined}
 >
-	{#each order as id (id)}
-		{@const stack = (view.model.floating ?? []).findIndex((tabset) => tabset.id === id)}
-		{@const tabset = view.model.floating?.[stack]}
-
-		{#if tabset}
-			<FloatingTabset {tabset} {stack} layout={box} />
-		{/if}
+	{#each entries as { id, stack, tabset } (id)}
+		<FloatingTabset {tabset} {stack} layout={box} />
 	{/each}
 </div>
