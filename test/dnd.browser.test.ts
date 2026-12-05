@@ -2,16 +2,9 @@ import { render, screen } from "@testing-library/svelte";
 import { describe, expect, test, vi } from "vite-plus/test";
 import { commands } from "vite-plus/test/browser";
 import { center, mouseDown, mouseMove, mouseUp } from "./mouse";
-import type { DisableDropArgs } from "#lib/workspace/index.ts";
-import {
-	findTabsetContainingTab,
-	type SplitNode,
-	type WorkspaceModel,
-} from "#lib/workspace/model/index.ts";
-import {
-	createWorkspaceController,
-	type WorkspaceModelChangeDetails,
-} from "#lib/workspace/workspace.ts";
+import type { DisableDropArgs } from "#lib/index.ts";
+import { findTabsetContainingTab, type SplitNode, type WorkspaceModel } from "#lib/model/index.ts";
+import { createWorkspaceController, type WorkspaceModelChangeDetails } from "#lib/workspace.ts";
 import WorkspaceFixture from "./fixtures/WorkspaceFixture.svelte";
 
 const frame = () => new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));

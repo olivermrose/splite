@@ -2,8 +2,15 @@
 	import { idPart } from "@ui-sdk/core";
 	import { untrack } from "svelte";
 	import { createAttachmentKey } from "svelte/attachments";
-	import { createGroupController, Group, Panel, Separator } from "../flex/index";
-	import type { LayoutChangeDetails, LayoutCommitDetails, PanelSizeValue } from "../flex/index";
+	import {
+		createResizableController,
+		Resizable,
+		ResizableHandle,
+		ResizablePanel,
+		type ResizableLayoutChangeDetails,
+		type ResizableLayoutCommitDetails,
+		type ResizableSize,
+	} from "@ui-sdk/svelte/resizable";
 	import { getView } from "./context.svelte";
 	import WorkspaceNode from "./WorkspaceNode.svelte";
 	import {
@@ -24,7 +31,7 @@
 	let { split }: Props = $props();
 
 	const view = getView();
-	const controller = createGroupController();
+	const controller = createResizableController();
 	const vertical = $derived(split.orientation === "vertical");
 	const axis = $derived(vertical ? ("height" as const) : ("width" as const));
 
@@ -36,7 +43,7 @@
 	 * A model size as the group takes it: a percentage, or a length it reads
 	 * (`px`, `rem`) or that's converted to pixels.
 	 */
-	function sizeOf(size: number | string | undefined): PanelSizeValue | undefined {
+	function sizeOf(size: number | string | undefined): ResizableSize | undefined {
 		if (size === undefined) {
 			return undefined;
 		}
@@ -69,7 +76,7 @@
 	 * children's for a split. A collapsible tabset gets at least twice its
 	 * collapsed size, since it only counts as collapsed below its minimum.
 	 */
-	function minimumOf(child: Node): PanelSizeValue | undefined {
+	function minimumOf(child: Node): ResizableSize | undefined {
 		const limit = view.limits.minimumSizes.get(child.id)?.[axis] ?? 0;
 		const floor = collapsible(child) ? collapsedSizeOf(child) * 2 : 0;
 		const pixels = Math.max(limit, floor);
@@ -77,7 +84,7 @@
 		return pixels > 0 ? `${Math.ceil(pixels)}px` : undefined;
 	}
 
-	function maximumOf(child: Node): PanelSizeValue | undefined {
+	function maximumOf(child: Node): ResizableSize | undefined {
 		const limit = view.limits.maximumSizes.get(child.id)?.[axis];
 		if (limit === undefined || !Number.isFinite(limit)) {
 			return undefined;
@@ -223,7 +230,7 @@
 		}
 	}
 
-	function change(_layout: number[], details: LayoutChangeDetails) {
+	function change(_layout: number[], details: ResizableLayoutChangeDetails) {
 		if (details.reason === "resize" || details.reason === "imperative") {
 			queueMicrotask(fitCheck);
 			return;
@@ -247,7 +254,7 @@
 		});
 	}
 
-	function commit(layout: number[], details: LayoutCommitDetails) {
+	function commit(layout: number[], details: ResizableLayoutCommitDetails) {
 		clearPreview();
 
 		if (details.reason === "imperative" || details.reason === "resize") {
@@ -319,7 +326,7 @@
 	$effect(() => () => clearPreview());
 </script>
 
-<Group
+<Resizable
 	{controller}
 	orientation={split.orientation}
 	disabled={view.disabled}
@@ -332,9 +339,9 @@
 >
 	{#each split.children as child, index (child.id)}
 		{#if index > 0}
-			<Separator aria-label={`Resize ${labelOf(split.children[index - 1])}`} />
+			<ResizableHandle aria-label={`Resize ${labelOf(split.children[index - 1])}`} />
 		{/if}
-		<Panel
+		<ResizablePanel
 			id={panelId(child)}
 			defaultSize={isCollapsedTabset(child) ? undefined : sizeOf(child.size)}
 			minSize={minimumOf(child)}
@@ -344,6 +351,6 @@
 			style="overflow: hidden"
 		>
 			<WorkspaceNode node={child} parent={split} />
-		</Panel>
+		</ResizablePanel>
 	{/each}
-</Group>
+</Resizable>

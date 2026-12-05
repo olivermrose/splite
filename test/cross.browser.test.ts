@@ -1,9 +1,9 @@
 import { render, screen } from "@testing-library/svelte";
 import { describe, expect, test } from "vite-plus/test";
 import { center, mouseDown, mouseMove, mouseUp } from "./mouse";
-import { findTabsetContainingTab } from "#lib/workspace/model/index.ts";
-import { createPopoutWindows } from "#lib/workspace/index.ts";
-import { createWorkspaceController } from "#lib/workspace/index.ts";
+import { findTabsetContainingTab } from "#lib/model/index.ts";
+import { createPopoutWindows } from "#lib/index.ts";
+import { createWorkspaceController } from "#lib/index.ts";
 import TwoWorkspaces from "./fixtures/TwoWorkspaces.svelte";
 import WorkspaceFixture from "./fixtures/WorkspaceFixture.svelte";
 

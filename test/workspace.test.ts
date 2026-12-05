@@ -1,12 +1,9 @@
 import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import { createAgent } from "@ui-sdk/svelte/agent";
 import { describe, expect, test, vi } from "vite-plus/test";
-import type { ParentTab, ParentTabset, ParentWorkspace } from "#lib/workspace/context.svelte.ts";
-import { normalizeWorkspaceModel, type WorkspaceModel } from "#lib/workspace/model/index.ts";
-import {
-	createWorkspaceController,
-	type WorkspaceModelChangeDetails,
-} from "#lib/workspace/index.ts";
+import type { ParentTab, ParentTabset, ParentWorkspace } from "#lib/context.svelte.ts";
+import { normalizeWorkspaceModel, type WorkspaceModel } from "#lib/model/index.ts";
+import { createWorkspaceController, type WorkspaceModelChangeDetails } from "#lib/index.ts";
 import WorkspaceFixture from "./fixtures/WorkspaceFixture.svelte";
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));

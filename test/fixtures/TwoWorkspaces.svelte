@@ -5,7 +5,7 @@
 		type AcceptExternalDrop,
 		type createPopoutWindows,
 		type WorkspaceController,
-	} from "#lib/workspace/index.ts";
+	} from "#lib/index.ts";
 
 	type Popouts = ReturnType<typeof createPopoutWindows>;
 

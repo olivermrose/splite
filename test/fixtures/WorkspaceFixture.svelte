@@ -1,10 +1,10 @@
 <script lang="ts">
 	import type { ComponentProps } from "svelte";
-	import TabsetCollapseButton from "#lib/workspace/TabsetCollapseButton.svelte";
-	import TabsetMaximizeButton from "#lib/workspace/TabsetMaximizeButton.svelte";
-	import Workspace from "#lib/workspace/Workspace.svelte";
+	import TabsetCollapseButton from "#lib/TabsetCollapseButton.svelte";
+	import TabsetMaximizeButton from "#lib/TabsetMaximizeButton.svelte";
+	import Workspace from "#lib/Workspace.svelte";
 	import Probe from "./Probe.svelte";
-	import type { WorkspaceModelInput } from "#lib/workspace/model/index.ts";
+	import type { WorkspaceModelInput } from "#lib/model/index.ts";
 
 	const defaultModel: WorkspaceModelInput = {
 		version: 1,

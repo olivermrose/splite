@@ -4,7 +4,7 @@
 		getParentTabset,
 		getParentTabState,
 		getParentWorkspace,
-	} from "#lib/workspace/context.svelte.ts";
+	} from "#lib/context.svelte.ts";
 
 	interface Props {
 		onProbe: (probe: Record<string, unknown>) => void;

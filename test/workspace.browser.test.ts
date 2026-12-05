@@ -1,11 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { describe, expect, test, vi } from "vite-plus/test";
 import { drag } from "./mouse";
-import type { SplitNode, WorkspaceModel } from "#lib/workspace/model/index.ts";
-import {
-	createWorkspaceController,
-	type WorkspaceModelChangeDetails,
-} from "#lib/workspace/index.ts";
+import type { SplitNode, WorkspaceModel } from "#lib/model/index.ts";
+import { createWorkspaceController, type WorkspaceModelChangeDetails } from "#lib/index.ts";
 import WorkspaceFixture from "./fixtures/WorkspaceFixture.svelte";
 
 const frame = () => new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
