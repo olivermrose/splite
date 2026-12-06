@@ -1,8 +1,10 @@
+import { toc } from "@mdsvex/plugin-toc";
 import { oxfmt } from "@olivermrose/config/oxfmt";
 import { oxlint } from "@olivermrose/config/oxlint";
 import adapter from "@sveltejs/adapter-auto";
 import { sveltekit } from "@sveltejs/kit/vite";
 import { svelteTesting } from "@testing-library/svelte/vite";
+import { mdsvex } from "mdsvex";
 import { defineConfig, lazyPlugins } from "vite-plus";
 import { playwright } from "vite-plus/test/browser-playwright";
 
@@ -75,6 +77,11 @@ export default defineConfig({
 		},
 	),
 	plugins: lazyPlugins(() => [
+		mdsvex({
+			extensions: [".svx"],
+			heading_ids: true,
+			plugins: [toc({ max_depth: 2 })],
+		}),
 		sveltekit({
 			compilerOptions: {
 				runes: ({ filename }) =>
