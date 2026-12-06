@@ -49,7 +49,14 @@ export default defineConfig({
 	staged: {
 		"*": "vp check --fix",
 	},
-	fmt: oxfmt({ svelte: true }),
+	fmt: oxfmt(
+		{ svelte: true },
+		{
+			sortTailwindcss: {
+				stylesheet: "./src/styles/app.css",
+			},
+		},
+	),
 	lint: oxlint(
 		{ perfectionist: true },
 		{

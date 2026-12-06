@@ -11,14 +11,16 @@
 </script>
 
 <main class="inset-x-10 lg:grid lg:grid-cols-12 lg:gap-x-6">
-	<aside class="lg:col-[1/3]">
+	<aside
+		class="hidden border-b border-black py-6 lg:col-[1/3] lg:block lg:border-b-0 lg:pt-10 lg:pb-0"
+	>
 		<Navigation />
 	</aside>
 
 	<div class="min-w-0 lg:col-[3/13]">
 		<article>
 			<header>
-				<h1 class="font-bold">{title}</h1>
+				<h1 class="font-display font-bold">{title}</h1>
 			</header>
 
 			{#if description}

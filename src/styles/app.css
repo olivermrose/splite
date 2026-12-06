@@ -8,3 +8,21 @@
 	--font-sans: "Stack Sans Text Variable", "Helvetica Neue", Arial, ui-sans-serif, sans-serif;
 	--font-mono: "Space Mono", ui-monospace, monospace;
 }
+
+::view-transition-old(root),
+::view-transition-new(root) {
+	animation: none;
+}
+
+::view-transition-group(nav-marker) {
+	animation-duration: 420ms;
+	animation-timing-function: var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	::view-transition-group(*),
+	::view-transition-old(*),
+	::view-transition-new(*) {
+		animation: none !important;
+	}
+}
