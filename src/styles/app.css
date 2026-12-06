@@ -1,0 +1,10 @@
+@import "@fontsource-variable/stack-sans-notch";
+@import "@fontsource-variable/stack-sans-text";
+@import "@fountsource/space-mono";
+@import "tailwindcss";
+
+@theme {
+	--font-display: "Stack Sans Notch Variable", "Helvetica Neue", Arial, ui-sans-serif, sans-serif;
+	--font-sans: "Stack Sans Text Variable", "Helvetica Neue", Arial, ui-sans-serif, sans-serif;
+	--font-mono: "Space Mono", ui-monospace, monospace;
+}
