@@ -9,6 +9,7 @@ import { defineConfig, lazyPlugins } from "vite-plus";
 import { playwright } from "vite-plus/test/browser-playwright";
 
 import { commands } from "./test/commands";
+import tailwind from "@tailwindcss/vite";
 
 export default defineConfig({
 	test: {
@@ -93,5 +94,6 @@ export default defineConfig({
 			adapter: adapter(),
 		}),
 		svelteTesting(),
+		tailwind(),
 	]),
 });

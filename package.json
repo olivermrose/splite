@@ -17,7 +17,8 @@
 	"svelte": "./dist/index.js",
 	"imports": {
 		"#lib": "./src/lib/index.js",
-		"#lib/*": "./src/lib/*"
+		"#lib/*": "./src/lib/*",
+		"#docs/*": "./src/docs/*"
 	},
 	"exports": {
 		".": {
