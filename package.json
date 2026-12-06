@@ -39,6 +39,7 @@
 		"@ui-sdk/svelte": "0.1.0-beta.24"
 	},
 	"devDependencies": {
+		"@mdsvex/plugin-toc": "^0.2.0",
 		"@sveltejs/adapter-auto": "^8.0.1",
 		"@sveltejs/kit": "^3.2.0",
 		"@sveltejs/package": "^3.0.2",
@@ -48,6 +49,7 @@
 		"@testing-library/user-event": "^14.6.13",
 		"@vitest/browser-playwright": "5.1.0",
 		"happy-dom": "^21.0.4",
+		"mdsvex": "^1.2.0",
 		"playwright": "^1.65.1",
 		"publint": "^0.3.25",
 		"svelte": "^5.57.3",

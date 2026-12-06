@@ -3,6 +3,8 @@ import { sveltekit } from "@sveltejs/kit/vite";
 import { svelteTesting } from "@testing-library/svelte/vite";
 import { defineConfig, lazyPlugins } from "vite-plus";
 import { playwright } from "vite-plus/test/browser-playwright";
+import { mdsvex } from "mdsvex";
+import { toc } from "@mdsvex/plugin-toc";
 import { commands } from "./test/commands";
 
 export default defineConfig({
@@ -70,6 +72,11 @@ export default defineConfig({
 		},
 	},
 	plugins: lazyPlugins(() => [
+		mdsvex({
+			extensions: [".svx"],
+			heading_ids: true,
+			plugins: [toc({ max_depth: 2 })],
+		}),
 		sveltekit({
 			compilerOptions: {
 				// Force runes mode for the project, except for libraries. Can be removed in svelte 6.
