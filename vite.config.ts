@@ -76,6 +76,9 @@ export default defineConfig({
 			extensions: [".svx"],
 			heading_ids: true,
 			plugins: [toc({ max_depth: 2 })],
+			templates: {
+				default: "#docs/templates/Default.svelte",
+			},
 		}),
 		sveltekit({
 			compilerOptions: {
