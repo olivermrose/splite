@@ -30,7 +30,14 @@
 </script>
 
 {#if tab && state?.current && !state.current.isCloseDisabled}
-	<Button tabindex={-1} aria-label={`Close ${title}`} data-tab-close="" {...props} children={children ?? fallback} onclick={close} />
+	<Button
+		tabindex={-1}
+		aria-label={`Close ${title}`}
+		data-tab-close=""
+		{...props}
+		children={children ?? fallback}
+		onclick={close}
+	/>
 {/if}
 
 {#snippet fallback()}×{/snippet}

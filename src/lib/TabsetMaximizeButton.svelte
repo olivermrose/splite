@@ -24,7 +24,10 @@
 
 	const current = $derived(state?.current);
 
-	function change(pressed: boolean, details: Parameters<NonNullable<Props["onPressedChange"]>>[1]) {
+	function change(
+		pressed: boolean,
+		details: Parameters<NonNullable<Props["onPressedChange"]>>[1],
+	) {
 		onPressedChange?.(pressed, details);
 		if (details.canceled || !tabset) {
 			return;
@@ -48,7 +51,7 @@
 		children={children ?? fallback}
 		pressed={current.isMaximized}
 		onPressedChange={change}
-	 />
+	/>
 {/if}
 
 {#snippet fallback()}{current?.isMaximized ? "⤡" : "⤢"}{/snippet}

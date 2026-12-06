@@ -25,14 +25,19 @@
 		}
 
 		const doc = view.root?.ownerDocument ?? document;
-		view.api.internal.takeFocus(tab.id, doc.getElementById(view.api.internal.tabElementId(tab.id)));
+		view.api.internal.takeFocus(
+			tab.id,
+			doc.getElementById(view.api.internal.tabElementId(tab.id)),
+		);
 	});
 
 	const draggable = $derived(!isTabDragDisabled(view, tab));
 	const tabset = $derived(findTabset(view.model, tabsetId));
 	const dropIndex = $derived.by(() => {
 		const target = view.drag.target;
-		return target && "index" in target && target.tabsetId === tabsetId ? target.index : undefined;
+		return target && "index" in target && target.tabsetId === tabsetId
+			? target.index
+			: undefined;
 	});
 	const position = $derived(tabset?.tabs.findIndex((each) => each.id === tab.id) ?? -1);
 	const count = $derived(tabset?.tabs.length ?? 0);

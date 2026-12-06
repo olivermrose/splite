@@ -141,12 +141,14 @@
 
 		if (weights.every((weight) => typeof weight === "number")) {
 			const space =
-				100 - current.reduce((sum, size, index) => (open.includes(index) ? sum : sum + size), 0);
+				100 -
+				current.reduce((sum, size, index) => (open.includes(index) ? sum : sum + size), 0);
 			const total = (weights as number[]).reduce((sum, weight) => sum + weight, 0);
 			const next = [...current];
 
 			open.forEach((index, at) => {
-				next[index] = total > 0 ? ((weights[at] as number) / total) * space : space / open.length;
+				next[index] =
+					total > 0 ? ((weights[at] as number) / total) * space : space / open.length;
 			});
 
 			if (next.some((size, index) => Math.abs(size - current[index]) > 0.01)) {
@@ -303,7 +305,9 @@
 					continue;
 				}
 
-				total += vertical ? (child as HTMLElement).offsetHeight : (child as HTMLElement).offsetWidth;
+				total += vertical
+					? (child as HTMLElement).offsetHeight
+					: (child as HTMLElement).offsetWidth;
 			}
 
 			if (view.separatorSizes.get(id) !== total) {

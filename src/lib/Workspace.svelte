@@ -116,7 +116,8 @@
 				tabsetId ? view.tabsets.get(tabsetId)?.tabset : undefined,
 				rect,
 			),
-		startExternalDrag: (event, options) => view.drag.startNew(event, options.tab, options.preview),
+		startExternalDrag: (event, options) =>
+			view.drag.startNew(event, options.tab, options.preview),
 		tabLists,
 	});
 
@@ -166,7 +167,9 @@
 
 	const root = usePart(handle, "root");
 	const maximized = $derived(
-		view.model.maximizedTabsetId ? findTabset(view.model, view.model.maximizedTabsetId) : undefined,
+		view.model.maximizedTabsetId
+			? findTabset(view.model, view.model.maximizedTabsetId)
+			: undefined,
 	);
 
 	// The overlay's parts still read their tabset while it closes, so they keep the last one.

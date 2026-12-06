@@ -43,7 +43,7 @@
 		{...props}
 		children={children ?? fallback}
 		onclick={toggle}
-	 />
+	/>
 {/if}
 
 {#snippet fallback()}{current?.isCollapsed ? "▸" : "▾"}{/snippet}

@@ -163,7 +163,12 @@
 	function expandOnEmptySpace(event: MouseEvent) {
 		const header = event.currentTarget as HTMLElement;
 		const target = event.target as Element;
-		if (!collapsed || view.disabled || target.closest("[data-tab]") || isControlWithin(header, target)) {
+		if (
+			!collapsed ||
+			view.disabled ||
+			target.closest("[data-tab]") ||
+			isControlWithin(header, target)
+		) {
 			return;
 		}
 
@@ -177,7 +182,9 @@
 	function isDragPress(header: HTMLElement, target: Element) {
 		const handles = ownElements(header, "[data-tabset-drag-handle]", "[data-tabset-header]");
 		if (handles.length > 0) {
-			return handles.some((handle) => handle.contains(target) && !handle.hasAttribute("data-disabled"));
+			return handles.some(
+				(handle) => handle.contains(target) && !handle.hasAttribute("data-disabled"),
+			);
 		}
 
 		return target === header || target === listEl;
@@ -188,7 +195,11 @@
 	 */
 	function pressHeader(event: PointerEvent) {
 		const header = event.currentTarget as HTMLElement;
-		if (event.button !== 0 || event.defaultPrevented || !isDragPress(header, event.target as Element)) {
+		if (
+			event.button !== 0 ||
+			event.defaultPrevented ||
+			!isDragPress(header, event.target as Element)
+		) {
 			return;
 		}
 
