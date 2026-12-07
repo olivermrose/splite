@@ -1,6 +1,90 @@
 ---
 order: 0
 title: Introduction
+description: splite adds a workspace to your application. In the workspace, users can resize panes and drag tabs between tabsets. Users can also float a tabset above the other panes, or pop out a tabset into a separate window. The layout is a plain model that you manage and style, while splite controls the behavior.
 ---
 
-In ut velit eu irure aliqua labore ullamco esse pariatur ullamco. Sint consequat qui anim consectetur fugiat labore enim fugiat esse eiusmod cupidatat. Aliquip qui anim eiusmod nostrud minim sunt sint laboris fugiat culpa occaecat fugiat laborum. Nostrud amet do officia eiusmod ad nulla do eiusmod ex laborum incididunt pariatur laborum enim. Nostrud consequat velit incididunt duis cupidatat. Consequat id amet esse eiusmod non Lorem sint nisi aliqua consequat. Sunt reprehenderit sunt id eu do amet do ut nisi fugiat.
+import Demo from "#docs/components/Demo.svelte";
+
+## What Is a Workspace?
+
+A workspace is a set of panes. Many code editors and design tools use workspaces. The workspace has **splits**, and each split is horizontal or vertical. Each split contains **tabsets**, and each tabset contains **tabs**. A tabset shows only one tab at a time. The other tabs stay in the tab list of the tabset.
+
+splite handles each of these operations for you:
+
+- resizing panes
+- selecting and closing a tab
+- dragging a tab to a different tabset or to a new edge
+- collapsing and maximizing a tabset
+- floating a tabset above the other panes
+- popping out a tabset into a separate window
+
+<Demo />
+
+## Install
+
+To install splite, run this command (using your package manager of choice):
+
+```bash
+pnpm add splite
+```
+
+splite requires Svelte 5 or later.
+
+## Your First Layout
+
+In this example, we'll create a simple layout with two panes: one for files and one for the editor.
+
+```svelte title="App.svelte"
+<script>
+	import { Workspace } from "splite";
+
+	const defaultModel = {
+		version: 1,
+		root: {
+			type: "split",
+			orientation: "horizontal",
+			children: [
+				{
+          type: "tabset",
+          size: 30,
+          tabs: [
+            { id: "files", title: "Files", data: null }
+          ]
+        },
+				{
+          type: "tabset",
+          size: 70,
+          tabs: [
+            { id: "editor", title: "Editor", data: null }
+          ]
+        },
+			],
+		},
+	};
+</script>
+
+<Workspace {defaultModel} style="height: 100vh">
+	{#snippet content(tab)}
+		<p>{tab.title}</p>
+	{/snippet}
+</Workspace>
+```
+
+The `defaultModel` prop sets the layout at the start. If you do not give an id, splite makes one. The `content` snippet renders each tab. The content of a tab mounts one time and moves with its tab. If a user drags a tab to a different tabset, the tab keeps its state.
+
+:::note[Height]
+The workspace fills its root element. Give the root element a definite height.
+:::
+
+To keep the layout in your own state, use `bind:model`. Refer to [The Model](/docs/model) for the procedure.
+
+## What splite Does Not Do
+
+splite is headless, meaning it controls the behavior and accessibility features, but it does not provide any default styling. splite renders plain elements that have data attributes that you can target to add your styles. Refer to [Styling](/docs/styling) for a list of all the attributes.
+
+## Further Reading
+
+- [Getting Started](/docs/getting-started) gives the steps to make a complete workspace.
+- [The Model](/docs/model) describes the tree that you bind, save, and restore.
+- [API Reference](/docs/api) gives a list of all the props, methods, and types.

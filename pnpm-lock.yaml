@@ -36,6 +36,9 @@ importers:
         specifier: 0.1.0-beta.24
         version: 0.1.0-beta.24(@ui-sdk/core@0.1.0-beta.24)(svelte@5.59.1(@typescript-eslint/types@8.75.0))
     devDependencies:
+      '@mdsvex/plugin-code-blocks':
+        specifier: ^0.1.1
+        version: 0.1.1(mdsvex@1.2.0(@voidzero-dev/vite-plus-core@8.3.8000(@types/node@26.6.7)(jiti@2.7.0)(publint@0.3.25)(typescript@6.0.3))(svelte@5.59.1(@typescript-eslint/types@8.75.0)))(svelte@5.59.1(@typescript-eslint/types@8.75.0))
       '@mdsvex/plugin-toc':
         specifier: ^0.2.0
         version: 0.2.0(mdsvex@1.2.0(@voidzero-dev/vite-plus-core@8.3.8000(@types/node@26.6.7)(jiti@2.7.0)(publint@0.3.25)(typescript@6.0.3))(svelte@5.59.1(@typescript-eslint/types@8.75.0)))(svelte@5.59.1(@typescript-eslint/types@8.75.0))
@@ -296,6 +299,12 @@ packages:
 
   '@mdsvex/parse@1.2.0':
     resolution: {integrity: sha512-I9OrivpH9aGrLVC+Psnb+YURockep6E47LmgHZ+OtPOfujHkt+gmCw25ceuDsn2dfZgZDDOI1NyoZaqJR2bCGA==}
+
+  '@mdsvex/plugin-code-blocks@0.1.1':
+    resolution: {integrity: sha512-tmTy0qG2DBuHIqlSbqs62E8qgyK/E6rsNP/SDZnWuHnArcIw2H3O8BUlnCf5R3+bXw8c+oZMJCUki63Whx1qOw==}
+    peerDependencies:
+      mdsvex: ^1.0.0-next.2
+      svelte: ^5.0.0
 
   '@mdsvex/plugin-toc@0.2.0':
     resolution: {integrity: sha512-UvRubzmsVbyS2x6h/4YGCCJEB3jyiEegOIgUDpzRiht8rToWih/7l8hPhYxLjtUOQHW0fqHSxarTDNCY4UzVPQ==}
@@ -2564,6 +2573,11 @@ snapshots:
   '@keyv/serialize@1.1.1': {}
 
   '@mdsvex/parse@1.2.0': {}
+
+  '@mdsvex/plugin-code-blocks@0.1.1(mdsvex@1.2.0(@voidzero-dev/vite-plus-core@8.3.8000(@types/node@26.6.7)(jiti@2.7.0)(publint@0.3.25)(typescript@6.0.3))(svelte@5.59.1(@typescript-eslint/types@8.75.0)))(svelte@5.59.1(@typescript-eslint/types@8.75.0))':
+    dependencies:
+      mdsvex: 1.2.0(@voidzero-dev/vite-plus-core@8.3.8000(@types/node@26.6.7)(jiti@2.7.0)(publint@0.3.25)(typescript@6.0.3))(svelte@5.59.1(@typescript-eslint/types@8.75.0))
+      svelte: 5.59.1(@typescript-eslint/types@8.75.0)
 
   '@mdsvex/plugin-toc@0.2.0(mdsvex@1.2.0(@voidzero-dev/vite-plus-core@8.3.8000(@types/node@26.6.7)(jiti@2.7.0)(publint@0.3.25)(typescript@6.0.3))(svelte@5.59.1(@typescript-eslint/types@8.75.0)))(svelte@5.59.1(@typescript-eslint/types@8.75.0))':
     dependencies:

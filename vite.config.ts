@@ -1,15 +1,16 @@
+import { code_blocks } from "@mdsvex/plugin-code-blocks";
 import { toc } from "@mdsvex/plugin-toc";
 import { oxfmt } from "@olivermrose/config/oxfmt";
 import { oxlint } from "@olivermrose/config/oxlint";
 import adapter from "@sveltejs/adapter-auto";
 import { sveltekit } from "@sveltejs/kit/vite";
+import tailwind from "@tailwindcss/vite";
 import { svelteTesting } from "@testing-library/svelte/vite";
 import { mdsvex } from "mdsvex";
 import { defineConfig, lazyPlugins } from "vite-plus";
 import { playwright } from "vite-plus/test/browser-playwright";
 
 import { commands } from "./test/commands";
-import tailwind from "@tailwindcss/vite";
 
 export default defineConfig({
 	test: {
@@ -88,7 +89,7 @@ export default defineConfig({
 		mdsvex({
 			extensions: [".svx"],
 			heading_ids: true,
-			plugins: [toc({ max_depth: 2 })],
+			plugins: [code_blocks({ css: false }), toc({ max_depth: 2 })],
 			templates: {
 				default: "#docs/templates/Default.svelte",
 			},

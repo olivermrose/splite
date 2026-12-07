@@ -43,6 +43,7 @@
 		"@ui-sdk/svelte": "0.1.0-beta.24"
 	},
 	"devDependencies": {
+		"@mdsvex/plugin-code-blocks": "^0.1.1",
 		"@mdsvex/plugin-toc": "^0.2.0",
 		"@olivermrose/config": "1.2.0",
 		"@stylistic/eslint-plugin": "^6.1.0",
