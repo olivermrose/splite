@@ -6,6 +6,7 @@
 	import { ScrollSpy } from "#docs/scroll-spy.svelte.ts";
 	import { sections, findSection } from "#docs/sections.ts";
 	import SectionList from "#docs/components/SectionList.svelte";
+	import Header from "#docs/components/Header.svelte";
 
 	interface Props extends DocMetadata {
 		children?: Snippet;
@@ -18,6 +19,8 @@
 	const section = $derived(findSection(page.url.pathname));
 </script>
 
+<Header />
+
 <MobileNavigation {section} active={spy.current} />
 
 <main class="px-5 lg:grid lg:grid-cols-12 lg:gap-x-6 lg:px-0">
@@ -29,7 +32,7 @@
 		</nav>
 	</aside>
 
-	<div class="relative min-w-0 pt-8 pb-24 lg:col-span-9 lg:pt-10">
+	<div class="relative min-w-0 pt-6 pb-24 lg:col-span-9">
 		<article class="prose">
 			<h1 class="font-display text-5xl leading-none font-bold tracking-tight lg:text-7xl">
 				{title}
