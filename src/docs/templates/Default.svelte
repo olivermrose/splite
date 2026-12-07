@@ -1,33 +1,45 @@
 <script lang="ts">
 	import type { Snippet } from "svelte";
-	import Navigation from "#docs/components/Navigation.svelte";
+	import { page } from "$app/state";
+	import MobileNavigation from "#docs/components/MobileNavigation.svelte";
 	import type { DocMetadata } from "#docs/context.ts";
+	import { ScrollSpy } from "#docs/scroll-spy.svelte.ts";
+	import { sections, findSection } from "#docs/sections.ts";
+	import SectionList from "#docs/components/SectionList.svelte";
 
 	interface Props extends DocMetadata {
-		children: Snippet;
+		children?: Snippet;
 	}
 
 	const { title, description, plugin_data: plugins, children }: Props = $props();
+
+	const spy = new ScrollSpy(() => plugins?.toc?.headings.map((heading) => heading.id) ?? []);
+
+	const section = $derived(findSection(page.url.pathname));
 </script>
 
-<main class="inset-x-10 lg:grid lg:grid-cols-12 lg:gap-x-6">
+<MobileNavigation {section} active={spy.current} />
+
+<main class="px-5 lg:grid lg:grid-cols-12 lg:gap-x-6 lg:px-0">
 	<aside
-		class="hidden border-b border-black py-6 lg:col-[1/3] lg:block lg:border-b-0 lg:pt-10 lg:pb-0"
+		class="sticky top-0 hidden h-dvh self-start overflow-y-auto border-r border-ink lg:col-span-3 lg:block"
 	>
-		<Navigation />
+		<nav class="flex min-h-full flex-col" aria-label="Documentation">
+			<SectionList {sections} current={section?.slug} active={spy.current} />
+		</nav>
 	</aside>
 
-	<div class="min-w-0 lg:col-[3/13]">
-		<article>
-			<header>
-				<h1 class="font-display font-bold">{title}</h1>
-			</header>
+	<div class="relative min-w-0 pt-8 pb-24 lg:col-span-9 lg:pt-10">
+		<article class="prose">
+			<h1 class="font-display text-5xl leading-none font-bold tracking-tight lg:text-7xl">
+				{title}
+			</h1>
 
 			{#if description}
-				<p>{description}</p>
+				<p class="text-xl">{description}</p>
 			{/if}
 
-			{@render children()}
+			{@render children?.()}
 		</article>
 	</div>
 </main>

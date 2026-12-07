@@ -1,0 +1,12 @@
+@layer components {
+	.prose h2 {
+		font-family: var(--font-display);
+		font-weight: 700;
+		font-size: var(--text-3xl);
+	}
+
+	.prose p {
+		margin-top: 1rem;
+		max-width: 65ch;
+	}
+}

@@ -14,13 +14,4 @@
 	});
 </script>
 
-<div
-	class="pointer-events-none fixed inset-x-10 inset-y-0 -z-1 grid grid-cols-12 gap-x-6"
-	aria-hidden="true"
->
-	{#each { length: 12 }}
-		<span class="border border-x-neutral-400"></span>
-	{/each}
-</div>
-
 {@render children()}
