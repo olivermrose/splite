@@ -46,9 +46,10 @@
 
 	<a
 		class={[
-			"group flex flex-col gap-y-2 py-4",
+			"group flex flex-col gap-y-2 p-4 transition-colors focus-visible:-outline-offset-2",
+			"hover:bg-red hover:text-surface",
 			rel === "next" &&
-				"items-end border-t border-ink text-right sm:col-start-2 sm:border-t-0 sm:pl-4",
+				"items-end border-t border-ink text-right first:border-t-0 sm:col-start-2 sm:border-t-0",
 		]}
 		href="/docs/{section.slug}"
 		{rel}
@@ -59,13 +60,11 @@
 		</span>
 
 		<span class="flex items-start gap-x-3 font-display text-2xl font-bold">
-			<span class="text-base text-red tabular-nums">{section.number}</span>
-
-			<span
-				class="decoration-red decoration-2 underline-offset-2 text-box-trim-both group-hover:underline"
-			>
-				{section.title}
+			<span class="text-base text-red tabular-nums group-hover:text-surface">
+				{section.number}
 			</span>
+
+			<span class="text-box-trim-both">{section.title}</span>
 		</span>
 	</a>
 {/snippet}
@@ -106,7 +105,7 @@
 
 		{#if previous || next}
 			<nav
-				class="mt-16 grid grid-cols-1 gap-x-gutter border-t-2 border-ink sm:grid-cols-2 lg:col-span-12 lg:mt-24"
+				class="mt-16 grid grid-cols-1 border-t-2 border-ink sm:grid-cols-2 lg:col-span-12 lg:mt-20"
 				aria-label="Previous and next"
 			>
 				{#if previous}
