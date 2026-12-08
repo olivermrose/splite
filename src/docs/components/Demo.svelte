@@ -98,9 +98,11 @@
 	}
 </script>
 
-<figure class="mt-8 border-t-2 border-ink font-sans lg:col-(--wide-column)">
+<figure
+	class="mt-8 border-t-2 border-ink font-sans lg:col-(--wide-column) lg:grid lg:grid-cols-subgrid"
+>
 	<div
-		class="flex min-h-9 items-stretch justify-between text-sm font-medium tracking-wide uppercase"
+		class="flex min-h-9 items-stretch justify-between text-sm font-medium tracking-wide uppercase lg:col-span-full"
 	>
 		<span class="inline-flex items-center">Interactive demo</span>
 
@@ -113,13 +115,13 @@
 		</button>
 	</div>
 
-	<div
-		class={[
-			"grid grid-cols-1 gap-gutter",
-			showModel && "lg:grid-cols-[minmax(0,7fr)_minmax(0,3fr)]",
-		]}
-	>
-		<div class="demo h-128 border border-ink bg-surface sm:h-120">
+	<div class="grid grid-cols-1 gap-gutter lg:col-span-full lg:grid-cols-subgrid">
+		<div
+			class={[
+				"demo h-128 min-w-0 border border-ink bg-surface sm:h-120",
+				showModel ? "lg:col-span-12" : "lg:col-span-full",
+			]}
+		>
 			<Workspace bind:model aria-label={label} style="height: 100%">
 				{#snippet content(tab)}
 					{const line = $derived(lines[tab.id] ?? { text: "A copied tab." })}
@@ -189,7 +191,7 @@
 
 		{#if showModel}
 			<section
-				class="flex h-72 min-w-0 flex-col border border-ink bg-surface lg:h-120"
+				class="flex h-72 min-w-0 flex-col border border-ink bg-surface lg:col-span-5 lg:h-120"
 				aria-label="The bound model"
 			>
 				<div
@@ -204,7 +206,7 @@
 		{/if}
 	</div>
 
-	<figcaption class="mt-2 max-w-[65ch] text-sm text-muted">
+	<figcaption class="mt-2 max-w-[65ch] text-sm text-muted lg:col-span-full">
 		Drag tabs between tabsets or to an edge, resize along the rules, and collapse or maximize a
 		tabset from its header. The tabs and their content are examples.
 	</figcaption>
