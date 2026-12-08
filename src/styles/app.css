@@ -35,6 +35,10 @@
 		background-color: var(--color-bg);
 		color: var(--color-ink);
 	}
+
+	button {
+		cursor: pointer;
+	}
 }
 
 @utility text-box-trim-both {
