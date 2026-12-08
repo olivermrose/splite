@@ -46,25 +46,28 @@
 
 	<a
 		class={[
-			"group flex flex-col gap-y-2 p-4 transition-colors focus-visible:-outline-offset-2",
-			"hover:bg-red hover:text-surface",
+			"group flex flex-col gap-y-2 p-4 focus-visible:-outline-offset-2",
 			rel === "next" &&
 				"items-end border-t border-ink text-right first:border-t-0 sm:col-start-2 sm:border-t-0",
 		]}
 		href="./{section.slug}"
 		{rel}
 	>
-		<span class="inline-flex items-center gap-x-2 text-sm font-medium tracking-wide uppercase">
-			<IconArrow class={rel === "next" ? "order-1" : ""} {direction} />
+		<span class="inline-flex items-center gap-x-2 text-sm font-medium uppercase">
+			<IconArrow class={["size-5", rel === "next" && "order-1"]} {direction} />
 			{label}
 		</span>
 
 		<span class="flex items-start gap-x-3 font-display text-2xl font-bold">
-			<span class="text-base text-red tabular-nums group-hover:text-surface">
+			<span class="text-base text-red tabular-nums">
 				{section.number}
 			</span>
 
-			<span class="text-box-trim-both">{section.title}</span>
+			<span
+				class="decoration-red underline-offset-2 text-box-trim-both group-hover:underline"
+			>
+				{section.title}
+			</span>
 		</span>
 	</a>
 {/snippet}

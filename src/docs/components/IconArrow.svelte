@@ -1,6 +1,8 @@
 <script lang="ts">
+	import type { ClassValue } from "svelte/elements";
+
 	interface Props {
-		class?: string;
+		class?: ClassValue;
 		direction?: "left" | "right";
 	}
 
@@ -9,16 +11,10 @@
 
 <svg
 	class={["flex-none", direction === "left" && "-scale-x-100", className]}
-	width="14"
-	height="10"
-	viewBox="0 0 14 10"
-	fill="none"
-	aria-hidden="true"
+	xmlns="http://www.w3.org/2000/svg"
+	width="32"
+	height="32"
+	viewBox="0 0 24 24"
 >
-	<path
-		d="M0 5h12M8 1l4 4-4 4"
-		stroke="currentColor"
-		stroke-width="1.75"
-		stroke-linecap="square"
-	/>
+	<path fill="currentColor" d="M16.175 13H4v-2h12.175l-5.6-5.6L12 4l8 8l-8 8l-1.425-1.4z" />
 </svg>

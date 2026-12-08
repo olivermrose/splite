@@ -23,7 +23,8 @@
 <header class="border-b border-ink lg:grid lg:h-16 lg:grid-cols-24 lg:gap-x-gutter">
 	<a
 		class={[
-			"flex h-12 items-center border-b border-ink px-4 font-display text-2xl font-bold focus-visible:-outline-offset-2",
+			"flex h-12 items-center border-b border-ink px-4 font-display text-2xl font-bold transition-colors focus-visible:-outline-offset-2",
+			"hover:bg-red hover:text-surface",
 			"lg:col-span-6 lg:h-auto lg:border-r lg:border-b-0",
 		]}
 		href="/"
@@ -51,7 +52,18 @@
 						<span class="truncate">{link.label}</span>
 
 						{#if external}
-							<span aria-hidden="true">↗</span>
+							<svg
+								class="size-6"
+								xmlns="http://www.w3.org/2000/svg"
+								width="32"
+								height="32"
+								viewBox="0 0 24 24"
+							>
+								<path
+									fill="currentColor"
+									d="M6.4 18L5 16.6L14.6 7H6V5h12v12h-2V8.4z"
+								/>
+							</svg>
 						{/if}
 					</a>
 				</li>

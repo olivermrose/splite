@@ -33,8 +33,9 @@
 
 				<span
 					class={[
-						"font-display text-3xl font-bold decoration-2 underline-offset-4 text-box-trim-both group-hover:underline",
-						isCurrent ? "decoration-surface" : "decoration-red",
+						"font-display text-3xl font-bold text-box-trim-both",
+						!isCurrent &&
+							"decoration-red decoration-2 underline-offset-2 group-hover:underline",
 					]}
 				>
 					{section.title}
