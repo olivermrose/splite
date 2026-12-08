@@ -37,6 +37,10 @@
 	}
 }
 
+@utility text-box-trim-both {
+	text-box-trim: trim-both cap alphabetic;
+}
+
 ::view-transition-old(root),
 ::view-transition-new(root) {
 	animation: none;

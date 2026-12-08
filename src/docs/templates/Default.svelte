@@ -10,7 +10,8 @@
 	import SectionList from "#docs/components/SectionList.svelte";
 	import type { DocMetadata } from "#docs/context.ts";
 	import { ScrollSpy } from "#docs/scroll-spy.svelte.ts";
-	import { sections, findSection } from "#docs/sections.ts";
+	import { sections, findSection, type Section } from "#docs/sections.ts";
+	import IconArrow from "#docs/components/IconArrow.svelte";
 
 	interface Props extends DocMetadata {
 		children?: Snippet;
@@ -21,6 +22,9 @@
 	const spy = new ScrollSpy(() => plugins?.toc?.headings.map((heading) => heading.id) ?? []);
 
 	const section = $derived(findSection(page.url.pathname));
+	const index = $derived(section ? sections.indexOf(section) : -1);
+	const previous = $derived(index > 0 ? sections[index - 1] : undefined);
+	const next = $derived(index >= 0 ? sections[index + 1] : undefined);
 </script>
 
 <svelte:head>
@@ -35,6 +39,36 @@
 		<meta property="og:description" content={description} />
 	{/if}
 </svelte:head>
+
+{#snippet pager(rel: "prev" | "next", section: Section)}
+	{const label = rel === "prev" ? "Previous" : "Next"}
+	{const direction = rel === "prev" ? "left" : "right"}
+
+	<a
+		class={[
+			"group flex flex-col gap-y-2 py-4",
+			rel === "next" &&
+				"items-end border-t border-ink text-right sm:col-start-2 sm:border-t-0 sm:pl-4",
+		]}
+		href="/docs/{section.slug}"
+		{rel}
+	>
+		<span class="inline-flex items-center gap-x-2 text-sm font-medium tracking-wide uppercase">
+			<IconArrow class={rel === "next" ? "order-1" : ""} {direction} />
+			{label}
+		</span>
+
+		<span class="flex items-start gap-x-3 font-display text-2xl font-bold">
+			<span class="text-base text-red tabular-nums">{section.number}</span>
+
+			<span
+				class="decoration-red decoration-2 underline-offset-2 text-box-trim-both group-hover:underline"
+			>
+				{section.title}
+			</span>
+		</span>
+	</a>
+{/snippet}
 
 <Header />
 
@@ -69,5 +103,20 @@
 
 			{@render children?.()}
 		</article>
+
+		{#if previous || next}
+			<nav
+				class="mt-16 grid grid-cols-1 gap-x-gutter border-t-2 border-ink sm:grid-cols-2 lg:col-span-12 lg:mt-24"
+				aria-label="Previous and next"
+			>
+				{#if previous}
+					{@render pager("prev", previous)}
+				{/if}
+
+				{#if next}
+					{@render pager("next", next)}
+				{/if}
+			</nav>
+		{/if}
 	</div>
 </main>

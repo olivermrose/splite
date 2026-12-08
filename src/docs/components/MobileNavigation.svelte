@@ -7,7 +7,7 @@
 		DialogTitle,
 		DialogTrigger,
 	} from "@ui-sdk/svelte/dialog";
-	import ExpandIcon from "#docs/components/ExpandIcon.svelte";
+	import IconExpand from "#docs/components/IconExpand.svelte";
 	import SectionList from "#docs/components/SectionList.svelte";
 	import TableOfContents from "#docs/components/TableOfContents.svelte";
 	import { sections, type Section } from "#docs/sections.ts";
@@ -49,7 +49,7 @@
 		<DialogTrigger class="flex h-14 w-full items-center gap-x-1 bg-surface px-4 text-left">
 			{@render bar("Contents")}
 
-			<ExpandIcon open={false} />
+			<IconExpand open={false} />
 		</DialogTrigger>
 
 		<DialogBackdrop
@@ -72,7 +72,7 @@
 
 				<DialogClose class="flex h-full items-center gap-x-3 pr-4 pl-3">
 					<span class="text-sm tracking-wide uppercase">Close</span>
-					<ExpandIcon open />
+					<IconExpand open />
 				</DialogClose>
 			</div>
 

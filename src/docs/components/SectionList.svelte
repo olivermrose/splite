@@ -33,7 +33,7 @@
 
 				<span
 					class={[
-						"title font-display text-3xl font-bold decoration-2 underline-offset-4 group-hover:underline",
+						"font-display text-3xl font-bold decoration-2 underline-offset-4 text-box-trim-both group-hover:underline",
 						isCurrent ? "decoration-surface" : "decoration-red",
 					]}
 				>
@@ -47,9 +47,3 @@
 		</li>
 	{/each}
 </ol>
-
-<style>
-	.title {
-		text-box-trim: trim-both cap alphabetic;
-	}
-</style>
