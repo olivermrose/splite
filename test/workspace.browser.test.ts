@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { describe, expect, test, vi } from "vite-plus/test";
-import { drag } from "./mouse";
-import type { SplitNode, WorkspaceModel } from "#lib/model/index.ts";
+import { center, drag, mouseDown, mouseMove, mouseUp } from "./mouse";
+import { normalizeWorkspaceModel, type SplitNode, type WorkspaceModel } from "#lib/model/index.ts";
 import { createWorkspaceController, type WorkspaceModelChangeDetails } from "#lib/index.ts";
 import WorkspaceFixture from "./fixtures/WorkspaceFixture.svelte";
 
@@ -46,6 +46,77 @@ describe("Workspace in a browser", () => {
 		expect(details.source).not.toBe("programmatic");
 		expect(sizes(model)[0]).toBeGreaterThan(30);
 	});
+
+	test.each([
+		["an uncontrolled", false],
+		["a controlled", true],
+	])(
+		"dragging where two separators cross resizes both splits in %s workspace",
+		async (_, controlled) => {
+			const model = normalizeWorkspaceModel({
+				version: 1,
+				root: {
+					type: "split",
+					id: "outer",
+					orientation: "horizontal",
+					children: [
+						{
+							type: "tabset",
+							id: "left",
+							size: 30,
+							tabs: [{ id: "a", title: "A", data: null }],
+						},
+						{
+							type: "split",
+							id: "inner",
+							size: 70,
+							orientation: "vertical",
+							children: [
+								{
+									type: "tabset",
+									id: "top",
+									size: 60,
+									tabs: [{ id: "b", title: "B", data: null }],
+								},
+								{
+									type: "tabset",
+									id: "bottom",
+									size: 40,
+									tabs: [{ id: "c", title: "C", data: null }],
+								},
+							],
+						},
+					],
+				},
+			})!;
+			const controller = createWorkspaceController();
+			await mount({
+				workspace: controlled ? { model, controller } : { defaultModel: model, controller },
+			});
+
+			const vertical = center(screen.getByRole("separator", { name: "Resize A" }));
+			const horizontal = center(screen.getByRole("separator", { name: "Resize B" }));
+			// Just off the crossing, inside both separators' hit areas: the fixture's
+			// separators have no thickness, so the crossing itself is the bottom tabset's tab.
+			const x = vertical.x - 2;
+			const y = horizontal.y - 3;
+			await mouseMove(x, y);
+			await mouseDown();
+			await mouseMove(x + 30, y - 30);
+			await mouseMove(x + 60, y - 60);
+			await mouseUp();
+			for (let i = 0; i < 3; i++) {
+				await frame();
+			}
+
+			const inner = (controller.getModel().root as SplitNode).children[1] as SplitNode;
+			expect(sizes(controller.getModel())[0]).toBeGreaterThan(30);
+			expect(Math.round(Number(inner.children[0].size))).toBeLessThan(60);
+			expect(
+				document.querySelector('[data-tabset-id="bottom"]')!.getBoundingClientRect().top,
+			).toBeCloseTo(y + 3 - 60, -1);
+		},
+	);
 
 	test("dragging a collapsible tabset past its threshold collapses it to its header", async () => {
 		const onModelChange = vi.fn();

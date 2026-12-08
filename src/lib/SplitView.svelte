@@ -168,9 +168,18 @@
 		return true;
 	}
 
+	// Every model change copies the whole tree, so this follows what `apply` reads instead of
+	// the children's identity. Otherwise a change elsewhere, like the other split of an
+	// intersection drag committing first, would put this split back mid-drag.
+	const shape = $derived(
+		JSON.stringify([
+			split?.orientation,
+			children().map((child) => [child.id, child.size, isCollapsedTabset(child)]),
+		]),
+	);
+
 	$effect(() => {
-		void split.children;
-		void split.orientation;
+		void shape;
 
 		let frame = 0;
 
