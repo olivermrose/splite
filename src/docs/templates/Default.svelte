@@ -51,7 +51,7 @@
 			rel === "next" &&
 				"items-end border-t border-ink text-right first:border-t-0 sm:col-start-2 sm:border-t-0",
 		]}
-		href="/docs/{section.slug}"
+		href="./{section.slug}"
 		{rel}
 	>
 		<span class="inline-flex items-center gap-x-2 text-sm font-medium tracking-wide uppercase">
