@@ -1,69 +1,47 @@
 <script lang="ts">
-	import type { ComponentProps } from "svelte";
-	import TabsetCollapseButton from "#lib/TabsetCollapseButton.svelte";
-	import TabsetMaximizeButton from "#lib/TabsetMaximizeButton.svelte";
-	import Workspace from "#lib/Workspace.svelte";
-	import Probe from "./Probe.svelte";
-	import type { WorkspaceModelInput } from "#lib/model/index.ts";
+	import { Workspace, type DockTab, type WorkspaceLayout } from "#lib";
+	import type { WorkspaceController } from "#lib";
+	import Note from "./Note.svelte";
 
-	const defaultModel: WorkspaceModelInput = {
-		version: 1,
-		root: {
-			type: "split",
-			id: "main",
-			orientation: "horizontal",
-			children: [
-				{
-					type: "tabset",
-					id: "left",
-					size: 30,
-					collapsible: true,
-					tabs: [
-						{ id: "files", title: "Files", data: null },
-						{ id: "search", title: "Search", data: null },
-					],
-				},
-				{
-					type: "tabset",
-					id: "right",
-					size: 70,
-					tabs: [
-						{ id: "editor", title: "Editor", data: null },
-						{ id: "notes", title: "Notes", data: null },
-						{ id: "pinned", title: "Pinned", data: null, disableClose: true },
-					],
-				},
-			],
-		},
-	};
+	interface Props {
+		layout: WorkspaceLayout;
+		mounts?: Record<string, number>;
+		log?: string[];
+		controller?: WorkspaceController;
+		onExternalDrop?: (data: DataTransfer) => DockTab | null;
+		width?: number;
+		height?: number;
+		icons?: boolean;
+	}
 
 	let {
-		workspace = {},
-		onProbe,
-		dir,
-	}: {
-		workspace?: Partial<ComponentProps<typeof Workspace>>;
-		onProbe?: (probe: Record<string, unknown>) => void;
-		dir?: "ltr" | "rtl";
-	} = $props();
+		layout = $bindable(),
+		mounts = {},
+		log = [],
+		controller,
+		onExternalDrop,
+		width = 1000,
+		height = 600,
+		icons = true,
+	}: Props = $props();
 </script>
 
-<div {dir} style="height: 400px; width: 800px">
+<div style:width="{width}px" style:height="{height}px" style:display="flex" data-testid="frame">
 	<Workspace
-		id="ws"
-		aria-label="Editor workspace"
-		style="height: 100%"
-		defaultModel={workspace.model ? undefined : defaultModel}
-		{...workspace}
+		style="flex: 1"
+		bind:layout
+		{controller}
+		{onExternalDrop}
+		onLayoutChange={(_next, details) => log.push(`change:${details.reason}`)}
+		onLayoutCommit={(_next, details) => log.push(`commit:${details.reason}`)}
+		icon={icons ? icon : undefined}
 	>
 		{#snippet content(tab)}
-			<p>Content of {tab.title}</p>
-			<input aria-label={`${tab.title} draft`} />
-			{#if onProbe}<Probe {onProbe} />{/if}
-		{/snippet}
-		{#snippet toolbar()}
-			<TabsetCollapseButton />
-			<TabsetMaximizeButton />
+			<Note id={tab.id} {mounts} />
 		{/snippet}
 	</Workspace>
+
+{#snippet icon(name: string)}
+	<svg data-icon={name} aria-hidden="true" width="16" height="16"></svg>
+{/snippet}
 </div>

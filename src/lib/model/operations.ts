@@ -1,454 +1,380 @@
-import { warnOnce } from "../dev";
-import { createTabset, detach, edit, expand, removeTab, toFloating, withoutRect } from "./draft";
-import { isCollapsedTabset, layoutNumbersEqual, parseSize, scaleSizes, sizesEqual } from "./sizes";
-import {
-	canCollapseTabset,
-	findParent,
-	findSplit,
-	findTab,
-	findTabset,
-	findTabsetContainingTab,
-	getAllTabsets,
-	isFloatingTabset,
-} from "./tree";
+import { normalize } from "./normalize.js";
+import { createIds, findNode, findStack, findTab } from "./tree.js";
 import type {
-	FloatingTabsetRect,
-	Layout,
-	TabChanges,
-	TabRemovalSelectionBehavior,
-	TabsetChanges,
-	WorkspaceModel,
-	WorkspaceNode,
-} from "./types";
+	DockTab,
+	DropTarget,
+	LayoutNode,
+	Orientation,
+	Rect,
+	Side,
+	SplitNode,
+	StackNode,
+	WorkspaceLayout,
+} from "./types.js";
 
-export function selectTab<T, S>(model: WorkspaceModel<T, S>, tabId: string): WorkspaceModel<T, S> {
-	return edit(model, (draft) => {
-		const tabset = findTabsetContainingTab(draft, tabId);
+type Ids = ReturnType<typeof createIds>;
 
-		if (!tabset || tabset.selectedId === tabId) {
-			return false;
-		}
-
-		tabset.selectedId = tabId;
+function replaceNode(
+	node: LayoutNode | null,
+	id: string,
+	replace: (node: LayoutNode) => LayoutNode,
+): LayoutNode | null {
+	if (!node) return node;
+	if (node.id === id) return replace(node);
+	if (node.type === "stack") return node;
+	let changed = false;
+	const children = node.children.map((child) => {
+		const next = replaceNode(child, id, replace);
+		if (next !== child) changed = true;
+		return next as LayoutNode;
 	});
+	return changed ? { ...node, children } : node;
 }
 
-export function closeTab<T, S>(model: WorkspaceModel<T, S>, tabId: string): WorkspaceModel<T, S> {
-	return edit(model, (draft) => {
-		const tabset = findTabsetContainingTab(draft, tabId);
-		if (!tabset) return false;
-
-		removeTab(tabset, tabId);
-	});
-}
-
-/**
- * Empties the tabset so normalizing removes it; a root tabset stays, empty.
- */
-export function closeTabset<T, S>(
-	model: WorkspaceModel<T, S>,
-	tabsetId: string,
-): WorkspaceModel<T, S> {
-	return edit(model, (draft) => {
-		const tabset = findTabset(draft, tabsetId);
-		if (!tabset) return false;
-
-		tabset.tabs = [];
-		tabset.selectedId = undefined;
-		delete tabset.keepWhenEmpty;
-	});
-}
-
-/**
- * The tabset keeps its size to expand to; its siblings share the rest. Floating
- * tabsets can always be collapsed.
- */
-export function collapseTabset<T, S>(
-	model: WorkspaceModel<T, S>,
-	tabsetId: string,
-): WorkspaceModel<T, S> {
-	return edit(model, (draft) => {
-		const tabset = findTabset(draft, tabsetId);
-
-		if (
-			!tabset ||
-			tabset.collapsed ||
-			!(
-				isFloatingTabset(draft, tabset) ||
-				canCollapseTabset(findParent(draft.root, tabsetId), tabset)
-			)
-		) {
-			return false;
-		}
-
-		tabset.collapsed = true;
-	});
-}
-
-export function expandTabset<T, S>(
-	model: WorkspaceModel<T, S>,
-	tabsetId: string,
-): WorkspaceModel<T, S> {
-	return edit(model, (draft) => {
-		const tabset = findTabset(draft, tabsetId);
-		if (!tabset?.collapsed) return false;
-
-		expand(draft, tabset);
-	});
-}
-
-/**
- * The root tabset and floating tabsets can't be maximized.
- */
-export function maximizeTabset<T, S>(
-	model: WorkspaceModel<T, S>,
-	tabsetId: string,
-): WorkspaceModel<T, S> {
-	if (
-		model.maximizedTabsetId === tabsetId ||
-		model.root.id === tabsetId ||
-		!getAllTabsets(model.root).some(({ id }) => id === tabsetId)
-	) {
-		return model;
+function updateStack<T extends DockTab>(
+	layout: WorkspaceLayout<T>,
+	id: string,
+	update: (stack: StackNode) => StackNode,
+): WorkspaceLayout<T> {
+	const location = findStack(layout, id);
+	if (!location) return layout;
+	const { container } = location;
+	if (container.type === "dock") {
+		return {
+			...layout,
+			root: replaceNode(layout.root, id, (node) => update(node as StackNode)),
+		};
 	}
-
-	return { ...model, maximizedTabsetId: tabsetId };
-}
-
-export function restoreTabset<T, S>(model: WorkspaceModel<T, S>): WorkspaceModel<T, S> {
-	if (model.maximizedTabsetId === undefined) {
-		return model;
-	}
-
-	const { maximizedTabsetId: _, ...next } = model;
-	return next;
-}
-
-/**
- * Moves a tab into a new floating tabset on top of the others; the new tabset
- * doesn't inherit the old one's data or flags. The only tab of a floating
- * tabset (not kept when empty) stays put, since moving it would change nothing.
- */
-export function floatTab<T, S>(
-	model: WorkspaceModel<T, S>,
-	tabId: string,
-	rect: FloatingTabsetRect,
-): WorkspaceModel<T, S> {
-	return edit(model, (draft) => {
-		const source = findTabsetContainingTab(draft, tabId);
-		const tab = source?.tabs.find(({ id }) => id === tabId);
-
-		if (
-			!source ||
-			!tab ||
-			(isFloatingTabset(draft, source) && source.tabs.length === 1 && !source.keepWhenEmpty)
-		) {
-			return false;
-		}
-
-		removeTab(source, tabId);
-		draft.floating = [...(draft.floating ?? []), toFloating(createTabset<T, S>([tab]), rect)];
-	});
-}
-
-/**
- * Moves a layout tabset to float on top of the others, expanded and restored if
- * maximized; the root tabset stays put.
- */
-export function floatTabset<T, S>(
-	model: WorkspaceModel<T, S>,
-	tabsetId: string,
-	rect: FloatingTabsetRect,
-): WorkspaceModel<T, S> {
-	return edit(model, (draft) => {
-		const tabset = findTabset(draft, tabsetId);
-		const detached = tabset && !isFloatingTabset(draft, tabset) && detach(draft, tabset);
-		if (!detached) return false;
-
-		draft.floating = [...(draft.floating ?? []), toFloating(detached, rect)];
-
-		if (draft.maximizedTabsetId === tabsetId) {
-			delete draft.maximizedTabsetId;
-		}
-	});
-}
-
-/**
- * Moves a floating tabset to the end of `floating` (the top).
- */
-export function raiseFloatingTabset<T, S>(
-	model: WorkspaceModel<T, S>,
-	tabsetId: string,
-): WorkspaceModel<T, S> {
-	const floating = model.floating;
-	const index = floating?.findIndex(({ id }) => id === tabsetId) ?? -1;
-
-	if (!floating || index < 0 || index === floating.length - 1) {
-		return model;
-	}
-
+	const key = container.type === "floating" ? "floating" : "popouts";
 	return {
-		...model,
-		floating: [...floating.slice(0, index), ...floating.slice(index + 1), floating[index]],
+		...layout,
+		[key]: layout[key].map((window) =>
+			window.id === container.id ? { ...window, stack: update(window.stack) } : window,
+		),
 	};
 }
 
-/**
- * Swaps a tab with its neighbour (-1 or 1), without changing the selection; a
- * no-op at either end.
- */
-export function reorderTab<T, S>(
-	model: WorkspaceModel<T, S>,
-	tabId: string,
-	offset: -1 | 1,
-): WorkspaceModel<T, S> {
-	return edit(model, (draft) => {
-		const tabset = findTabsetContainingTab(draft, tabId);
-		const index = tabset?.tabs.findIndex(({ id }) => id === tabId) ?? -1;
-		const next = index + offset;
-
-		if (!tabset || index < 0 || next < 0 || next >= tabset.tabs.length) {
-			return false;
-		}
-
-		[tabset.tabs[index], tabset.tabs[next]] = [tabset.tabs[next], tabset.tabs[index]];
-	});
+function neighborOf(tabs: string[], tab: string) {
+	const index = tabs.indexOf(tab);
+	return tabs[index + 1] ?? tabs[index - 1] ?? null;
 }
 
-/**
- * `data` is replaced, not merged.
- */
-export function updateTab<T, S>(
-	model: WorkspaceModel<T, S>,
-	tabId: string,
-	changes: TabChanges<T>,
-): WorkspaceModel<T, S> {
-	return edit(model, (draft) => {
-		const tab = findTab(draft, tabId);
-		if (!tab) return false;
-
-		Object.assign(tab, changes);
-	});
+function detachTab<T extends DockTab>(layout: WorkspaceLayout<T>, tab: string) {
+	const location = findTab(layout, tab);
+	if (!location) return layout;
+	return updateStack(layout, location.stack.id, (stack) => ({
+		...stack,
+		tabs: stack.tabs.filter((id) => id !== tab),
+		active: stack.active === tab ? neighborOf(stack.tabs, tab) : stack.active,
+	}));
 }
 
-/**
- * Rect fields apply only to floating tabsets; turning off `keepWhenEmpty` can
- * remove an empty tabset.
- */
-export function updateTabset<T, S>(
-	model: WorkspaceModel<T, S>,
-	tabsetId: string,
-	changes: TabsetChanges<S>,
-): WorkspaceModel<T, S> {
-	return edit(model, (draft) => {
-		const tabset = findTabset(draft, tabsetId);
-		if (!tabset) return false;
-
-		Object.assign(tabset, isFloatingTabset(draft, tabset) ? changes : withoutRect(changes));
-	});
+function detachStack<T extends DockTab>(layout: WorkspaceLayout<T>, id: string) {
+	const location = findStack(layout, id);
+	if (!location) return layout;
+	const { container } = location;
+	if (container.type === "dock") {
+		return {
+			...layout,
+			root: replaceNode(layout.root, id, (node) => ({
+				...(node as StackNode),
+				id: `${id}:detached`,
+				tabs: [],
+				active: null,
+			})),
+		};
+	}
+	const key = container.type === "floating" ? "floating" : "popouts";
+	return { ...layout, [key]: layout[key].filter((window) => window.id !== container.id) };
 }
 
-/**
- * Child id to size, as a percentage or a string with a length unit.
- */
-interface SplitSizes {
-	[childId: string]: number | string;
+function orientationOf(side: Side): Orientation {
+	return side === "left" || side === "right" ? "horizontal" : "vertical";
 }
 
-/**
- * Sets the sizes of a split's children by id; unlisted open children share the
- * rest in proportion. Returns the same model if no size changed (comparing
- * numbers to 3 decimals).
- */
-export function resizeSplit<T, S>(
-	model: WorkspaceModel<T, S>,
-	splitId: string,
-	sizes: SplitSizes,
-): WorkspaceModel<T, S> {
-	const target = findSplit(model.root, splitId);
+function insertNode<T extends DockTab>(
+	layout: WorkspaceLayout<T>,
+	node: LayoutNode,
+	target: Extract<DropTarget, { type: "split" }>,
+	ids: Ids,
+): WorkspaceLayout<T> {
+	if (!layout.root) return { ...layout, root: node };
+	const found = findNode(layout, target.node);
+	if (!found) return insertNode(layout, node, { ...target, node: layout.root.id }, ids);
 
-	if (!target) {
-		warnOnce(`Split "${splitId}" not found in workspace model`);
-		return model;
+	const orientation = orientationOf(target.side);
+	const before = target.side === "left" || target.side === "top";
+	const share = Math.min(0.9, Math.max(0.1, target.size ?? 0.5));
+	const { parent } = found;
+
+	if (parent && parent.orientation === orientation) {
+		const index = parent.children.indexOf(found.node);
+		const size = parent.sizes[index];
+		const children = [...parent.children];
+		const sizes = [...parent.sizes];
+		const at = before ? index : index + 1;
+		children.splice(at, 0, node);
+		sizes[index] = size * (1 - share);
+		sizes.splice(at, 0, size * share);
+		return {
+			...layout,
+			root: replaceNode(layout.root, parent.id, () => ({ ...parent, children, sizes })),
+		};
 	}
 
-	for (const childId of Object.keys(sizes)) {
-		if (!target.children.some((child) => child.id === childId)) {
-			warnOnce(`Split "${splitId}" has no child "${childId}"`);
-		}
+	const wrapper: SplitNode = {
+		type: "split",
+		id: ids("split"),
+		orientation,
+		children: before ? [node, found.node] : [found.node, node],
+		sizes: before ? [share * 100, (1 - share) * 100] : [(1 - share) * 100, share * 100],
+	};
+	return { ...layout, root: replaceNode(layout.root, found.node.id, () => wrapper) };
+}
+
+function placeStack<T extends DockTab>(
+	layout: WorkspaceLayout<T>,
+	stack: StackNode,
+	target: DropTarget,
+	ids: Ids,
+): WorkspaceLayout<T> {
+	switch (target.type) {
+		case "stack":
+			return updateStack(layout, target.stack, (into) => {
+				const tabs = [...into.tabs];
+				const index = Math.min(Math.max(target.index ?? tabs.length, 0), tabs.length);
+				tabs.splice(index, 0, ...stack.tabs);
+				return { ...into, tabs, active: stack.active ?? stack.tabs[0] };
+			});
+		case "split":
+			return insertNode(layout, { ...stack, collapsed: false }, target, ids);
+		case "float":
+			return {
+				...layout,
+				floating: [
+					...layout.floating,
+					{ id: ids("float"), stack: { ...stack, collapsed: false }, rect: target.rect },
+				],
+			};
+		case "popout":
+			return {
+				...layout,
+				popouts: [
+					...layout.popouts,
+					{ id: ids("popout"), stack: { ...stack, collapsed: false }, rect: target.rect },
+				],
+			};
 	}
+}
 
-	const next = edit(model, (draft) => {
-		const split = findSplit(draft.root, splitId)!;
-		const shared: WorkspaceNode[] = [];
+export function moveTab<T extends DockTab>(
+	layout: WorkspaceLayout<T>,
+	tab: string,
+	target: DropTarget,
+): WorkspaceLayout<T> {
+	const from = findTab(layout, tab);
+	if (!from) return layout;
+	const alone = from.stack.tabs.length === 1;
+	if (alone && target.type !== "stack") return moveStack(layout, from.stack.id, target);
 
-		let given = 0;
-
-		for (const child of split.children) {
-			const size = Object.hasOwn(sizes, child.id) ? sizes[child.id] : undefined;
-
-			if (size === undefined) {
-				if (!isCollapsedTabset(child) && typeof child.size === "number") {
-					shared.push(child);
-				}
-
-				continue;
-			}
-
-			const parsed = parseSize(size);
-			if (parsed === undefined) continue;
-
-			child.size = parsed;
-
-			if (typeof parsed === "number" && !isCollapsedTabset(child)) {
-				given += parsed;
-			}
-		}
-
-		const rest = Math.max(0, 100 - given);
-		const total = shared.reduce((sum, { size }) => sum + (size as number), 0);
-
-		if (!layoutNumbersEqual(total, rest)) {
-			scaleSizes(shared, rest);
-		}
-	});
-
-	const resized = findSplit(next.root, splitId);
-	const unchanged =
-		resized?.children.length === target.children.length &&
-		resized.children.every((child, index) =>
-			sizesEqual(child.size, target.children[index].size),
+	if (target.type === "stack" && target.stack === from.stack.id) {
+		const current = from.stack.tabs.indexOf(tab);
+		let index = Math.min(
+			Math.max(target.index ?? from.stack.tabs.length, 0),
+			from.stack.tabs.length,
 		);
+		if (index > current) index--;
+		if (index === current) {
+			return from.stack.active === tab ? layout : activateTab(layout, tab);
+		}
+		return updateStack(layout, from.stack.id, (stack) => {
+			const tabs = stack.tabs.filter((id) => id !== tab);
+			tabs.splice(index, 0, tab);
+			return { ...stack, tabs, active: tab };
+		});
+	}
 
-	return unchanged ? model : next;
+	const ids = createIds(layout);
+	const moving: StackNode = { type: "stack", id: ids("stack"), tabs: [tab], active: tab };
+	const raised = target.type === "stack" ? raiseStack(layout, target.stack) : layout;
+	return normalize(placeStack(detachTab(raised, tab), moving, target, ids));
 }
 
-/**
- * Applies a split's layout after a person resizes it, collapsing and expanding
- * tabsets per `collapsedIds`. A layout whose keys don't match the split's
- * children is ignored.
- */
-export function setSplitLayout<T, S>(
-	model: WorkspaceModel<T, S>,
-	splitId: string,
-	layout: Layout,
-	collapsedIds?: Set<string>,
-): WorkspaceModel<T, S> {
-	return edit(model, (draft) => {
-		const split = findSplit(draft.root, splitId);
-
-		if (
-			!split ||
-			split.children.length !== Object.keys(layout).length ||
-			split.children.some(({ id }) => layout[id] === undefined)
-		) {
-			return false;
-		}
-
-		for (const child of split.children) {
-			const isCollapsed =
-				child.type === "tabset" &&
-				(collapsedIds ? collapsedIds.has(child.id) : !!child.collapsed);
-
-			if (child.type === "tabset" && isCollapsed !== !!child.collapsed) {
-				if (isCollapsed) {
-					child.collapsed = true;
-				} else {
-					delete child.collapsed;
-				}
-			}
-
-			if (!isCollapsed) {
-				child.size = layout[child.id] ?? child.size;
-			}
-		}
-	});
+export function moveStack<T extends DockTab>(
+	layout: WorkspaceLayout<T>,
+	id: string,
+	target: DropTarget,
+): WorkspaceLayout<T> {
+	const from = findStack(layout, id);
+	if (!from) return layout;
+	if (target.type === "stack" && target.stack === id) return layout;
+	if (target.type === "split" && target.node === id) return layout;
+	if (target.type === "float" && from.container.type === "floating") {
+		return setWindowRect(layout, from.container.id, target.rect);
+	}
+	if (target.type === "popout" && from.container.type === "popout") return layout;
+	const ids = createIds(layout);
+	const raised = target.type === "stack" ? raiseStack(layout, target.stack) : layout;
+	return normalize(placeStack(detachStack(raised, id), from.stack, target, ids));
 }
 
-/**
- * Why a person's resize of a split changed it: one that collapses a tabset
- * while expanding another is an `"expand"`.
- */
-export function getResizeReason(
-	children: WorkspaceNode[],
-	collapsedIds: Set<string>,
-): "collapse" | "expand" | "resize" {
-	let isAnyCollapsed = false;
-
-	for (const child of children) {
-		if (child.type !== "tabset") {
-			continue;
-		}
-
-		const isCollapsed = collapsedIds.has(child.id);
-
-		if (isCollapsed === !!child.collapsed) {
-			continue;
-		}
-
-		if (!isCollapsed) {
-			return "expand";
-		}
-
-		isAnyCollapsed = true;
+export function addTab<T extends DockTab>(
+	layout: WorkspaceLayout<T>,
+	tab: T,
+	target?: DropTarget,
+): WorkspaceLayout<T> {
+	const withTab = { ...layout, tabs: { ...layout.tabs, [tab.id]: tab } };
+	const existing = findTab(layout, tab.id);
+	if (existing) return target ? moveTab(withTab, tab.id, target) : activateTab(withTab, tab.id);
+	const ids = createIds(layout);
+	const stack: StackNode = { type: "stack", id: ids("stack"), tabs: [tab.id], active: tab.id };
+	if (!withTab.root && (!target || target.type === "stack" || target.type === "split")) {
+		return normalize({ ...withTab, root: stack, maximized: null });
 	}
-
-	return isAnyCollapsed ? "collapse" : "resize";
+	const resolved: DropTarget = target ?? defaultTarget(withTab);
+	return normalize(placeStack(withTab, stack, resolved, ids));
 }
 
-/**
- * Records each tabset's selected tab as its most recent (`"recent"`), or drops
- * the lists (`"adjacent"`); returns the same model if nothing changed.
- */
-export function updateRecentTabIds<M extends WorkspaceModel>(
-	model: M,
-	behavior: TabRemovalSelectionBehavior,
-): M {
-	const root = updateRecentInNode(model.root, behavior);
-	const floating = model.floating?.map(
-		(tabset) => updateRecentInNode(tabset as WorkspaceNode, behavior) as typeof tabset,
-	);
-	const isFloatingChanged = !!floating?.some(
-		(tabset, index) => tabset !== model.floating?.[index],
-	);
-
-	if (root === model.root && !isFloatingChanged) {
-		return model;
-	}
-
-	return isFloatingChanged ? { ...model, floating, root } : { ...model, root };
+function defaultTarget(layout: WorkspaceLayout): DropTarget {
+	const location = findStack(layout, layout.maximized ?? "") ?? firstStack(layout);
+	return location
+		? { type: "stack", stack: location.stack.id }
+		: { type: "split", node: "", side: "right" };
 }
 
-function updateRecentInNode<Node extends WorkspaceNode>(
-	node: Node,
-	behavior: TabRemovalSelectionBehavior,
-): Node {
-	if (node.type === "split") {
-		const children = node.children.map((child) => updateRecentInNode(child, behavior));
+function firstStack(layout: WorkspaceLayout) {
+	let node = layout.root;
+	while (node && node.type === "split") node = node.children[0];
+	return node ? findStack(layout, node.id) : undefined;
+}
 
-		return children.every((child, index) => child === node.children[index])
-			? node
-			: { ...node, children };
-	}
+export function closeTab<T extends DockTab>(
+	layout: WorkspaceLayout<T>,
+	tab: string,
+): WorkspaceLayout<T> {
+	if (!(tab in layout.tabs) && !findTab(layout, tab)) return layout;
+	const detached = detachTab(layout, tab);
+	const tabs = { ...detached.tabs };
+	delete tabs[tab];
+	return normalize({ ...detached, tabs });
+}
 
-	const previous = node.recentTabIds;
-	const selectedId = node.selectedId;
+export function activateTab<T extends DockTab>(
+	layout: WorkspaceLayout<T>,
+	tab: string,
+): WorkspaceLayout<T> {
+	const location = findTab(layout, tab);
+	if (!location) return layout;
+	const next =
+		location.stack.active === tab
+			? layout
+			: updateStack(layout, location.stack.id, (stack) => ({ ...stack, active: tab }));
+	return raiseStack(next, location.stack.id);
+}
 
-	if (behavior === "adjacent" || selectedId === undefined) {
-		if (previous === undefined) {
-			return node;
-		}
+export function raiseStack<T extends DockTab>(
+	layout: WorkspaceLayout<T>,
+	id: string,
+): WorkspaceLayout<T> {
+	const location = findStack(layout, id);
+	if (location?.container.type !== "floating") return layout;
+	return raiseWindow(layout, location.container.id);
+}
 
-		const { recentTabIds: _, ...rest } = node;
-		return rest as Node;
-	}
+export function raiseWindow<T extends DockTab>(
+	layout: WorkspaceLayout<T>,
+	id: string,
+): WorkspaceLayout<T> {
+	const index = layout.floating.findIndex((window) => window.id === id);
+	if (index < 0 || index === layout.floating.length - 1) return layout;
+	const floating = [...layout.floating];
+	const [window] = floating.splice(index, 1);
+	floating.push(window);
+	return { ...layout, floating };
+}
 
-	if (previous?.[0] === selectedId) {
-		return node;
-	}
-
+export function setSizes<T extends DockTab>(
+	layout: WorkspaceLayout<T>,
+	split: string,
+	sizes: number[],
+): WorkspaceLayout<T> {
 	return {
-		...node,
-		recentTabIds: [selectedId, ...(previous ?? []).filter((id) => id !== selectedId)],
+		...layout,
+		root: replaceNode(layout.root, split, (node) => {
+			if (node.type !== "split" || sizes.length !== node.children.length) return node;
+			if (sizes.every((size, i) => size === node.sizes[i])) return node;
+			return { ...node, sizes: [...sizes] };
+		}),
 	};
+}
+
+export function setCollapsed<T extends DockTab>(
+	layout: WorkspaceLayout<T>,
+	id: string,
+	collapsed: boolean,
+): WorkspaceLayout<T> {
+	const location = findStack(layout, id);
+	if (!location || location.container.type !== "dock" || !location.parent) return layout;
+	if (Boolean(location.stack.collapsed) === collapsed) return layout;
+	return updateStack(layout, id, (stack) => ({ ...stack, collapsed }));
+}
+
+export function setMaximized<T extends DockTab>(
+	layout: WorkspaceLayout<T>,
+	id: string | null,
+): WorkspaceLayout<T> {
+	if (id === layout.maximized) return layout;
+	if (id === null) return { ...layout, maximized: null };
+	const location = findStack(layout, id);
+	if (!location || location.container.type !== "dock" || !location.parent) return layout;
+	return { ...layout, maximized: id };
+}
+
+export function setWindowRect<T extends DockTab>(
+	layout: WorkspaceLayout<T>,
+	id: string,
+	rect: Rect,
+): WorkspaceLayout<T> {
+	const floating = layout.floating.map((window) =>
+		window.id === id ? { ...window, rect: { ...rect } } : window,
+	);
+	const popouts = layout.popouts.map((window) =>
+		window.id === id ? { ...window, rect: { ...rect } } : window,
+	);
+	return { ...layout, floating, popouts };
+}
+
+export function dockWindow<T extends DockTab>(
+	layout: WorkspaceLayout<T>,
+	id: string,
+	target?: DropTarget,
+): WorkspaceLayout<T> {
+	const window = [...layout.floating, ...layout.popouts].find((window) => window.id === id);
+	if (!window) return layout;
+	if (!layout.root) {
+		const rest = detachStack(layout, window.stack.id);
+		return normalize({ ...rest, root: { ...window.stack, collapsed: false } });
+	}
+	return moveStack(
+		layout,
+		window.stack.id,
+		target ?? { type: "split", node: layout.root.id, side: "right", size: 0.3 },
+	);
+}
+
+export function moveTabBy<T extends DockTab>(
+	layout: WorkspaceLayout<T>,
+	tab: string,
+	by: number,
+): WorkspaceLayout<T> {
+	const location = findTab(layout, tab);
+	if (!location) return layout;
+	const index = location.stack.tabs.indexOf(tab);
+	const to = Math.min(Math.max(index + by, 0), location.stack.tabs.length - 1);
+	if (to === index) return layout;
+	return moveTab(layout, tab, {
+		type: "stack",
+		stack: location.stack.id,
+		index: to > index ? to + 1 : to,
+	});
 }

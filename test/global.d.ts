@@ -1,8 +1,11 @@
+import "vite-plus/test/browser-playwright";
+
 declare module "vite-plus/test/browser" {
 	interface BrowserCommands {
-		mouse: (action: "move" | "down" | "up", x?: number, y?: number) => Promise<void>;
-		key: (action: "down" | "up", key: string) => Promise<void>;
+		mouseMove: (x: number, y: number, steps?: number) => Promise<void>;
+		mouseDown: () => Promise<void>;
+		mouseUp: () => Promise<void>;
+		keyDown: (key: string) => Promise<void>;
+		keyUp: (key: string) => Promise<void>;
 	}
 }
-
-export {};
