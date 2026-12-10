@@ -314,9 +314,11 @@
 						style="touch-action: none"
 					>
 						<span class={dock.classes.tabTitle} data-dock-tab-title>
-							{#if dock.renderTab && tab}{@render dock.renderTab(
-									tab,
-								)}{:else}{tab?.title ?? id}{/if}
+							{#if dock.renderTab && tab}
+								{@render dock.renderTab(tab)}
+							{:else}
+								{tab?.title ?? id}
+							{/if}
 						</span>
 
 						{#if tab?.closable !== false}
