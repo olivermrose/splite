@@ -507,28 +507,27 @@ export function raiseWindow<T extends DockTab>(
  * Sets the sizes of the children of a split. This function does not adjust the values, so give
  * percentages with a sum of 100.
  *
- * The split does not change if no split has the ID `split`, or if the number of sizes is not the
- * same as the number of children.
+ * Returns `layout` if no split has the ID `split`, if the number of sizes is not the same as the
+ * number of children, or if the sizes do not change.
  */
 export function setSizes<T extends DockTab>(
 	layout: WorkspaceLayout<T>,
 	split: string,
 	sizes: number[],
 ): WorkspaceLayout<T> {
-	return {
-		...layout,
-		root: replaceNode(layout.root, split, (node) => {
-			if (node.type !== "split" || sizes.length !== node.children.length) {
-				return node;
-			}
+	const root = replaceNode(layout.root, split, (node) => {
+		if (node.type !== "split" || sizes.length !== node.children.length) {
+			return node;
+		}
 
-			if (sizes.every((size, i) => size === node.sizes[i])) {
-				return node;
-			}
+		if (sizes.every((size, i) => size === node.sizes[i])) {
+			return node;
+		}
 
-			return { ...node, sizes: [...sizes] };
-		}),
-	};
+		return { ...node, sizes: [...sizes] };
+	});
+
+	return root === layout.root ? layout : { ...layout, root };
 }
 
 /**
@@ -584,21 +583,29 @@ export function setMaximized<T extends DockTab>(
 /**
  * Sets the position and the size of a floating window or a browser window. For a floating window,
  * `rect` is relative to the workspace element. For a browser window, `rect` is in screen pixels.
+ *
+ * Returns `layout` if no window has the ID `id`, or if the rect does not change.
  */
 export function setWindowRect<T extends DockTab>(
 	layout: WorkspaceLayout<T>,
 	id: string,
 	rect: Rect,
 ): WorkspaceLayout<T> {
-	const floating = layout.floating.map((window) =>
-		window.id === id ? { ...window, rect: { ...rect } } : window,
-	);
+	const key = layout.floating.some((window) => window.id === id) ? "floating" : "popouts";
+	const window = layout[key].find((w) => w.id === id);
 
-	const popouts = layout.popouts.map((window) =>
-		window.id === id ? { ...window, rect: { ...rect } } : window,
-	);
+	if (!window || (window.rect && sameRect(window.rect, rect))) {
+		return layout;
+	}
 
-	return { ...layout, floating, popouts };
+	return {
+		...layout,
+		[key]: layout[key].map((w) => (w === window ? { ...w, rect: { ...rect } } : w)),
+	};
+}
+
+function sameRect(a: Rect, b: Rect) {
+	return a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
 }
 
 /**

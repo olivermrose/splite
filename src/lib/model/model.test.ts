@@ -18,6 +18,8 @@ import {
 	normalize,
 	setCollapsed,
 	setMaximized,
+	setSizes,
+	setWindowRect,
 	snapLayout,
 	split,
 	stack,
@@ -349,6 +351,63 @@ describe("stacks", () => {
 
 		expect(findStack(layout, "right")?.stack.tabs).toEqual(["d", "e", "c"]);
 		expect(moveTabBy(layout, "c", 1)).toBe(layout);
+	});
+});
+
+// DockContext.change skips a change only when the next layout is the same object. A new object
+// with the same content calls onLayoutChange for a change that did not occur.
+describe("updates that change nothing", () => {
+	const rect = { x: 10, y: 20, width: 300, height: 200 };
+
+	function floated() {
+		return moveStack(base(), "left", { type: "float", rect });
+	}
+
+	test("setSizes changes the split when the sizes are new", () => {
+		const layout = base();
+		const next = setSizes(layout, "root", [40, 60]);
+
+		expect(next).not.toBe(layout);
+		expect(next.root?.type === "split" && next.root.sizes).toEqual([40, 60]);
+	});
+
+	test("setSizes returns the same layout when the sizes do not change", () => {
+		const layout = base();
+
+		expect(setSizes(layout, "root", [30, 70])).toBe(layout);
+	});
+
+	test("setSizes returns the same layout for an unknown split", () => {
+		const layout = base();
+
+		expect(setSizes(layout, "missing", [40, 60])).toBe(layout);
+	});
+
+	test("setSizes returns the same layout when the number of sizes is wrong", () => {
+		const layout = base();
+
+		expect(setSizes(layout, "root", [20, 30, 50])).toBe(layout);
+	});
+
+	test("setWindowRect moves the window when the rect is new", () => {
+		const layout = floated();
+		const id = layout.floating[0].id;
+		const next = setWindowRect(layout, id, { ...rect, x: 50 });
+
+		expect(next).not.toBe(layout);
+		expect(next.floating[0].rect.x).toBe(50);
+	});
+
+	test("setWindowRect returns the same layout when the rect does not change", () => {
+		const layout = floated();
+
+		expect(setWindowRect(layout, layout.floating[0].id, { ...rect })).toBe(layout);
+	});
+
+	test("setWindowRect returns the same layout for an unknown window", () => {
+		const layout = floated();
+
+		expect(setWindowRect(layout, "missing", { ...rect, x: 50 })).toBe(layout);
 	});
 });
 
