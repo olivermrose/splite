@@ -16,11 +16,11 @@ const mouseMove: BrowserCommand<[x: number, y: number, steps?: number]> = async 
 	await context.page.mouse.move(offset.x + x, offset.y + y, { steps });
 };
 
-const mouseDown: BrowserCommand<[]> = async (context) => {
+const mouseDown: BrowserCommand = async (context) => {
 	await context.page.mouse.down();
 };
 
-const mouseUp: BrowserCommand<[]> = async (context) => {
+const mouseUp: BrowserCommand = async (context) => {
 	await context.page.mouse.up();
 };
 

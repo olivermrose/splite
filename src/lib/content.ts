@@ -1,8 +1,12 @@
 type MovableParent = Element & { moveBefore?: (node: Node, child: Node | null) => void };
 
 function moveInto(parent: Element, node: Element) {
-	if (node.parentNode === parent) return;
+	if (node.parentNode === parent) {
+		return;
+	}
+
 	const target = parent as MovableParent;
+
 	// moveBefore keeps iframes loaded, focus and running animations; appendChild resets them.
 	if (
 		typeof target.moveBefore === "function" &&
@@ -15,6 +19,7 @@ function moveInto(parent: Element, node: Element) {
 			return;
 		} catch {}
 	}
+
 	parent.appendChild(node);
 }
 
@@ -25,50 +30,76 @@ export class ContentHost {
 	#slots = new Map<string, HTMLElement>();
 	#parking: HTMLElement | null = null;
 
-	parking = (el: HTMLElement) => {
+	public parking = (el: HTMLElement) => {
 		this.#parking = el;
-		for (const id of this.#nodes.keys()) this.#place(id);
+
+		for (const id of this.#nodes.keys()) {
+			this.#place(id);
+		}
+
 		return () => {
-			if (this.#parking === el) this.#parking = null;
+			if (this.#parking === el) {
+				this.#parking = null;
+			}
 		};
 	};
 
-	content = (id: string) => (el: HTMLElement) => {
+	public content = (id: string) => (el: HTMLElement) => {
 		this.#nodes.set(id, el);
 		this.#place(id);
+
 		return () => {
-			if (this.#nodes.get(id) === el) this.#nodes.delete(id);
+			if (this.#nodes.get(id) === el) {
+				this.#nodes.delete(id);
+			}
 		};
 	};
 
-	slot = (id: string) => (el: HTMLElement) => {
+	public slot = (id: string) => (el: HTMLElement) => {
 		this.#slots.set(id, el);
 		this.#place(id);
+
 		return () => {
-			if (this.#slots.get(id) !== el) return;
+			if (this.#slots.get(id) !== el) {
+				return;
+			}
+
 			this.#slots.delete(id);
 			this.park(id);
 		};
 	};
 
-	park(id: string) {
+	public park(id: string) {
 		const node = this.#nodes.get(id);
-		if (node && this.#parking) moveInto(this.#parking, node);
+
+		if (node && this.#parking) {
+			moveInto(this.#parking, node);
+		}
 	}
 
-	restore() {
-		for (const id of this.#nodes.keys()) this.#place(id);
+	public restore() {
+		for (const id of this.#nodes.keys()) {
+			this.#place(id);
+		}
 	}
 
-	element(id: string) {
+	public element(id: string) {
 		return this.#nodes.get(id);
 	}
 
 	#place(id: string) {
 		const node = this.#nodes.get(id);
-		if (!node) return;
+
+		if (!node) {
+			return;
+		}
+
 		const slot = this.#slots.get(id);
-		if (slot) moveInto(slot, node);
-		else if (this.#parking) moveInto(this.#parking, node);
+
+		if (slot) {
+			moveInto(slot, node);
+		} else if (this.#parking) {
+			moveInto(this.#parking, node);
+		}
 	}
 }

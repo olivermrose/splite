@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { keepFocus } from "@ui-sdk/core";
 	import {
 		createMenuController,
 		Menu,
@@ -13,10 +14,11 @@
 	import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/svelte/tabs";
 	import { Toggle } from "@ui-sdk/svelte/toggle";
 	import { Toolbar, ToolbarButton } from "@ui-sdk/svelte/toolbar";
-	import { keepFocus } from "@ui-sdk/core";
 	import type { Snippet } from "svelte";
+
 	import { getDock } from "./dock.svelte.js";
-	import { findTab, stacks, type Container, type Orientation, type StackNode } from "./model/index.js";
+	import { findTab, stacks } from './model/index.js';
+import type { Container, Orientation, StackNode } from './model/index.js';
 
 	interface Props {
 		stack: StackNode;
@@ -49,7 +51,9 @@
 	const panels = $derived([...stack.tabs].sort());
 	const others = $derived(
 		[...stacks(dock.layout)].filter(
-			(location) => location.stack.id !== stack.id && !(dock.layout.maximized && location.container.type === "dock"),
+			(location) =>
+				location.stack.id !== stack.id &&
+				!(dock.layout.maximized && location.container.type === "dock"),
 		),
 	);
 
@@ -60,14 +64,23 @@
 	);
 
 	function isControl(target: EventTarget | null) {
-		return Boolean((target as Element | null)?.closest("[data-dock-tab], button, input, [role='toolbar']"));
+		return Boolean(
+			(target as Element | null)?.closest("[data-dock-tab], button, input, [role='toolbar']"),
+		);
 	}
 
 	function headerDown(event: PointerEvent) {
-		if (isControl(event.target)) return;
+		if (isControl(event.target)) {
+			return;
+		}
+
 		const header = event.currentTarget as HTMLElement;
-		if (onheaderpointerdown) onheaderpointerdown(event, header);
-		else if (docked && !maximized) dock.drag.start({ type: "stack", id: stack.id }, event, header);
+
+		if (onheaderpointerdown) {
+			onheaderpointerdown(event, header);
+		} else if (docked && !maximized) {
+			dock.drag.start({ type: "stack", id: stack.id }, event, header);
+		}
 	}
 
 	function isClose(event: Event) {
@@ -75,76 +88,194 @@
 	}
 
 	function tabDown(tab: string, event: PointerEvent) {
-		if (isClose(event)) return;
+		if (isClose(event)) {
+			return;
+		}
+
 		dock.drag.start({ type: "tab", id: tab }, event, event.currentTarget as HTMLElement);
 	}
 
 	function tabClick(tab: string, event: MouseEvent) {
-		if (!isClose(event)) return;
+		if (!isClose(event)) {
+			return;
+		}
+
 		event.preventDefault();
 		dock.close(tab, event);
 	}
 
 	function tabAuxClick(tab: string, event: MouseEvent) {
-		if (event.button !== 1) return;
+		if (event.button !== 1) {
+			return;
+		}
+
 		event.preventDefault();
 		dock.close(tab, event);
 	}
 
 	function tabContextMenu(tab: string, event: MouseEvent) {
 		event.preventDefault();
-		void menu.open({ payload: tab, anchor: { x: event.clientX, y: event.clientY }, focus: "first" });
+
+		void menu.open({
+			payload: tab,
+			anchor: { x: event.clientX, y: event.clientY },
+			focus: "first",
+		});
 	}
 
 	function menuTab() {
 		const payload = menu.getPayload();
-		return payload && findTab(dock.layout, payload)?.stack.id === stack.id ? payload : stack.active;
+
+		return payload && findTab(dock.layout, payload)?.stack.id === stack.id
+			? payload
+			: stack.active;
 	}
 
 	function action(value: string) {
 		const tab = menuTab();
-		if (!tab) return;
+
+		if (!tab) {
+			return;
+		}
+
 		const event = undefined;
 		const index = stack.tabs.indexOf(tab);
+
 		const focus = () => keepFocus(() => dock.tabElement(tab));
-		if (value === "close") return dock.close(tab);
-		if (value === "close-others") return dock.closeOthers(tab), focus();
-		if (value === "move-left") return dock.move(tab, { type: "stack", stack: stack.id, index: index - 1 }, event, { focus: true });
-		if (value === "move-right") return dock.move(tab, { type: "stack", stack: stack.id, index: index + 2 }, event, { focus: true });
-		if (value === "split-right") return dock.move(tab, { type: "split", node: stack.id, side: "right" }, event, { focus: true });
-		if (value === "split-down") return dock.move(tab, { type: "split", node: stack.id, side: "bottom" }, event, { focus: true });
-		if (value.startsWith("move-to:")) {
-			return dock.move(tab, { type: "stack", stack: value.slice("move-to:".length) }, event, { focus: true });
+
+		if (value === "close") {
+			return dock.close(tab);
 		}
-		if (value === "float") return dock.float({ type: "tab", id: tab });
-		if (value === "popout") return dock.popout({ type: "tab", id: tab });
-		if (value === "collapse") return dock.toggleCollapsed(stack.id), focus();
-		if (value === "maximize") return dock.toggleMaximized(stack.id), focus();
-		if (value === "float-group") return dock.float({ type: "stack", id: stack.id });
-		if (value === "popout-group") return dock.popout({ type: "stack", id: stack.id });
-		if (value === "dock" && container.type !== "dock") return dock.dock(container.id), focus();
+
+		if (value === "close-others") {
+			return (dock.closeOthers(tab), focus());
+		}
+
+		if (value === "move-left") {
+			return dock.move(
+				tab,
+				{
+					type: "stack",
+					stack: stack.id,
+					index: index - 1,
+				},
+				event,
+				{
+					focus: true,
+				},
+			);
+		}
+
+		if (value === "move-right") {
+			return dock.move(
+				tab,
+				{
+					type: "stack",
+					stack: stack.id,
+					index: index + 2,
+				},
+				event,
+				{
+					focus: true,
+				},
+			);
+		}
+
+		if (value === "split-right") {
+			return dock.move(
+				tab,
+				{
+					type: "split",
+					node: stack.id,
+					side: "right",
+				},
+				event,
+				{
+					focus: true,
+				},
+			);
+		}
+
+		if (value === "split-down") {
+			return dock.move(
+				tab,
+				{
+					type: "split",
+					node: stack.id,
+					side: "bottom",
+				},
+				event,
+				{
+					focus: true,
+				},
+			);
+		}
+
+		if (value.startsWith("move-to:")) {
+			return dock.move(
+				tab,
+				{
+					type: "stack",
+					stack: value.slice("move-to:".length),
+				},
+				event,
+				{
+					focus: true,
+				},
+			);
+		}
+
+		if (value === "float") {
+			return dock.float({ type: "tab", id: tab });
+		}
+
+		if (value === "popout") {
+			return dock.popout({ type: "tab", id: tab });
+		}
+
+		if (value === "collapse") {
+			return (dock.toggleCollapsed(stack.id), focus());
+		}
+
+		if (value === "maximize") {
+			return (dock.toggleMaximized(stack.id), focus());
+		}
+
+		if (value === "float-group") {
+			return dock.float({ type: "stack", id: stack.id });
+		}
+
+		if (value === "popout-group") {
+			return dock.popout({ type: "stack", id: stack.id });
+		}
+
+		if (value === "dock" && container.type !== "dock") {
+			return (dock.dock(container.id), focus());
+		}
 	}
 </script>
 
 <div
 	data-dock-stack={stack.id}
+	data-dock-container={container.type}
+	data-collapsed={collapsed ? "" : undefined}
+	data-axis={collapsed ? axis : undefined}
+	data-maximized={maximized ? "" : undefined}
 	style:display="flex"
 	style:flex-direction="column"
 	style:flex="1"
 	style:min-width="0"
 	style:min-height="0"
-	data-dock-container={container.type}
-	data-collapsed={collapsed ? "" : undefined}
-	data-axis={collapsed ? axis : undefined}
-	data-maximized={maximized ? "" : undefined}
 	{@attach dock.stackElement(stack.id)}
 >
 	<Tabs
-		style="display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0"
 		value={stack.active}
 		onValueChange={(value, details) => {
-			if (value === null || !dock.activate(value, details.event, details.source)) details.cancel();
+			if (value === null || !dock.activate(value, details.event, details.source)) {
+				details.cancel();
+			}
 		}}
+		style="display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0"
 	>
 		<!-- svelte-ignore a11y_no_static_element_interactions -->
 		<div
@@ -155,66 +286,97 @@
 			onpointerdown={headerDown}
 		>
 			{@render grip?.()}
-			<TabsList aria-label={label} data-dock-tabbar={stack.id} style="display: flex; min-width: 0">
+
+			<TabsList
+				aria-label={label}
+				data-dock-tabbar={stack.id}
+				style="display: flex; min-width: 0"
+			>
 				{#each stack.tabs as id (id)}
 					{const tab = $derived(dock.tab(id))}
+
 					<TabsTab
+						title={tab?.title}
 						value={id}
 						data-dock-tab={id}
-						style="touch-action: none"
-						title={tab?.title}
 						onpointerdown={(event: PointerEvent) => tabDown(id, event)}
 						onclick={(event: MouseEvent) => tabClick(id, event)}
 						onauxclick={(event: MouseEvent) => tabAuxClick(id, event)}
 						oncontextmenu={(event: MouseEvent) => tabContextMenu(id, event)}
 						onkeydown={(event: KeyboardEvent) => dock.tabKeydown(id, event)}
+						style="touch-action: none"
 					>
 						<span data-dock-tab-title>
-							{#if dock.renderTab && tab}{@render dock.renderTab(tab)}{:else}{tab?.title ?? id}{/if}
+							{#if dock.renderTab && tab}{@render dock.renderTab(
+									tab,
+								)}{:else}{tab?.title ?? id}{/if}
 						</span>
+
 						{#if tab?.closable !== false}
-							<span data-dock-close aria-hidden="true">{@render dock.renderIcon?.("close")}</span>
+							<span data-dock-close aria-hidden="true">
+								{@render dock.renderIcon?.("close")}
+							</span>
 						{/if}
 					</TabsTab>
 				{/each}
 			</TabsList>
+
 			<div data-dock-fill style:flex="1" style:min-width="0"></div>
-			<Toolbar aria-label={`${label} actions`} data-dock-toolbar style="display: flex; flex-shrink: 0">
+
+			<Toolbar
+				aria-label={`${label} actions`}
+				data-dock-toolbar
+				style="display: flex; flex-shrink: 0"
+			>
 				{#if container.type !== "dock"}
 					<ToolbarButton
-												data-action="dock"
 						aria-label={`Dock ${label}`}
+						data-action="dock"
 						onclick={(event: MouseEvent) => dock.dock(container.id, undefined, event)}
 					>
 						{@render dock.renderIcon?.("dock")}
 					</ToolbarButton>
 				{/if}
+
 				{#if collapsible && docked && !maximized}
 					<Toggle
-												data-action="collapse"
-						aria-label={`Collapse ${label}`}
 						pressed={collapsed}
+						aria-label={`Collapse ${label}`}
+						data-action="collapse"
 						onPressedChange={(_pressed, details) => {
-							if (!dock.toggleCollapsed(stack.id, details.event)) details.cancel();
+							if (!dock.toggleCollapsed(stack.id, details.event)) {
+								details.cancel();
+							}
 						}}
 					>
 						{@render dock.renderIcon?.(collapsed ? "expand" : "collapse")}
 					</Toggle>
 				{/if}
+
 				{#if canMaximize}
 					<Toggle
-												data-action="maximize"
-						aria-label={`Maximize ${label}`}
 						pressed={maximized}
+						aria-label={`Maximize ${label}`}
+						data-action="maximize"
 						onPressedChange={(_pressed, details) => {
 							const id = stack.id;
-							if (!dock.toggleMaximized(id, details.event)) details.cancel();
-							else keepFocus(() => dock.root?.querySelector<HTMLElement>(`[data-dock-stack="${CSS.escape(id)}"] [data-action="maximize"]`) ?? undefined);
+
+							if (!dock.toggleMaximized(id, details.event)) {
+								details.cancel();
+							} else {
+								keepFocus(
+									() =>
+										dock.root?.querySelector<HTMLElement>(
+											`[data-dock-stack="${CSS.escape(id)}"] [data-action="maximize"]`,
+										) ?? undefined,
+								);
+							}
 						}}
 					>
 						{@render dock.renderIcon?.(maximized ? "restore" : "maximize")}
 					</Toggle>
 				{/if}
+
 				<Menu controller={menu} onAction={(value) => void action(value)}>
 					<ToolbarButton>
 						{#snippet render({ props })}
@@ -222,64 +384,94 @@
 								{...props}
 								controller={menu}
 								payload={stack.active ?? undefined}
-																data-action="more"
 								aria-label={`More actions for ${label}`}
+								data-action="more"
 							>
 								{@render dock.renderIcon?.("more")}
 							</MenuTrigger>
 						{/snippet}
 					</ToolbarButton>
+
 					<MenuContent data-dock-menu finalFocus={() => dock.tabElement(menuTab() ?? "")}>
 						{#snippet children(state)}
-							{const tab = $derived(typeof state.payload === "string" && stack.tabs.includes(state.payload) ? state.payload : stack.active)}
+							{const tab = $derived(
+								typeof state.payload === "string" &&
+									stack.tabs.includes(state.payload)
+									? state.payload
+									: stack.active,
+							)}
+
 							{const data = $derived(tab ? dock.tab(tab) : undefined)}
 							{const index = $derived(tab ? stack.tabs.indexOf(tab) : -1)}
+
 							{#if data && data.closable !== false}
 								<MenuItem value="close">Close {data.title}</MenuItem>
 							{/if}
+
 							{#if stack.tabs.length > 1}
 								<MenuItem value="close-others">Close others</MenuItem>
 								<MenuSeparator />
 							{/if}
+
 							{#if index > 0}
 								<MenuItem value="move-left">Move left</MenuItem>
 							{/if}
+
 							{#if index >= 0 && index < stack.tabs.length - 1}
 								<MenuItem value="move-right">Move right</MenuItem>
 							{/if}
+
 							{#if docked && !maximized && stack.tabs.length > 1}
 								<MenuItem value="split-right">Split right</MenuItem>
 								<MenuItem value="split-down">Split down</MenuItem>
 							{/if}
+
 							{#if others.length > 0}
 								<MenuSub>
 									<MenuSubTrigger>Move to</MenuSubTrigger>
+
 									<MenuSubContent data-dock-menu>
 										{#each others as other (other.stack.id)}
-											<MenuItem value={`move-to:${other.stack.id}`}>{dock.stackLabel(other.stack.id)}</MenuItem>
+											<MenuItem value={`move-to:${other.stack.id}`}
+												>{dock.stackLabel(other.stack.id)}</MenuItem
+											>
 										{/each}
 									</MenuSubContent>
 								</MenuSub>
 							{/if}
+
 							{#if data && dock.options.floating && data.floatable !== false && !(container.type === "floating" && stack.tabs.length === 1)}
 								<MenuItem value="float">Float {data.title}</MenuItem>
 							{/if}
+
 							{#if data && dock.options.popouts && data.popoutable !== false && !(container.type === "popout" && stack.tabs.length === 1)}
 								<MenuItem value="popout">Open {data.title} in new window</MenuItem>
 							{/if}
+
 							<MenuSeparator />
+
 							{#if collapsible && docked && !maximized}
-								<MenuItem value="collapse">{collapsed ? "Expand" : "Collapse"} {label}</MenuItem>
+								<MenuItem value="collapse">
+									{collapsed ? "Expand" : "Collapse"}
+									{label}
+								</MenuItem>
 							{/if}
+
 							{#if canMaximize}
-								<MenuItem value="maximize">{maximized ? "Restore" : "Maximize"} {label}</MenuItem>
+								<MenuItem value="maximize">
+									{maximized ? "Restore" : "Maximize"}
+									{label}
+								</MenuItem>
 							{/if}
+
 							{#if docked && dock.options.floating && dock.canDetach({ type: "stack", id: stack.id }, "float")}
 								<MenuItem value="float-group">Float {label}</MenuItem>
 							{/if}
+
 							{#if container.type !== "popout" && dock.options.popouts && dock.canDetach({ type: "stack", id: stack.id }, "popout")}
 								<MenuItem value="popout-group">Open {label} in new window</MenuItem>
 							{/if}
+
 							{#if container.type !== "dock"}
 								<MenuItem value="dock">Dock {label}</MenuItem>
 							{/if}
@@ -288,9 +480,10 @@
 				</Menu>
 			</Toolbar>
 		</div>
+
 		<div
-			data-dock-body={stack.id}
 			hidden={collapsed || undefined}
+			data-dock-body={stack.id}
 			style:position="relative"
 			style:flex="1"
 			style:min-height="0"

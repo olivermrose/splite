@@ -12,3 +12,5 @@ permissions:
 skills:
   dirs:
     - .claude/skills
+minimumReleaseAgeExclude:
+  - "@olivermrose/*"

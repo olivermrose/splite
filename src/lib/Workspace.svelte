@@ -1,22 +1,17 @@
 <script lang="ts" generics="T extends DockTab">
 	import type { Snippet } from "svelte";
 	import type { HTMLAttributes } from "svelte/elements";
+
 	import type { WorkspaceController } from "./controller.js";
-	import {
-		DockContext,
-		defaultMessages,
-		setDock,
-		type ExternalDrop,
-		type WorkspaceChangeDetails,
-		type WorkspaceCommitDetails,
-		type WorkspaceIcon,
-		type WorkspaceMessages,
-	} from "./dock.svelte.js";
+
+	import { DockContext, defaultMessages, setDock } from './dock.svelte.js';
+import type { ExternalDrop, WorkspaceChangeDetails, WorkspaceCommitDetails, WorkspaceIcon, WorkspaceMessages } from './dock.svelte.js';
 	import DockSplit from "./DockSplit.svelte";
 	import DockStack from "./DockStack.svelte";
 	import DropIndicator from "./DropIndicator.svelte";
 	import FloatingLayer from "./FloatingLayer.svelte";
-	import { createLayout, findStack, tabLocations, type DockTab, type WorkspaceLayout } from "./model/index.js";
+	import { createLayout, findStack, tabLocations } from './model/index.js';
+import type { DockTab, WorkspaceLayout } from './model/index.js';
 	import PopoutWindow from "./PopoutWindow.svelte";
 
 	interface Props extends Omit<HTMLAttributes<HTMLDivElement>, "content"> {
@@ -59,10 +54,13 @@
 		...rest
 	}: Props = $props();
 
-	const initial = () => defaultLayout ?? createLayout<T>({ tabs: [] });
-	let fallback = $state.raw<WorkspaceLayout<T>>(initial());
-	const current = () => layout ?? fallback;
 	const id = $props.id();
+
+	const initial = () => defaultLayout ?? createLayout<T>({ tabs: [] });
+
+	let fallback = $state.raw<WorkspaceLayout<T>>(initial());
+
+	const current = () => layout ?? fallback;
 
 	const dock = new DockContext<T>(id, () => ({
 		layout: current,
@@ -78,29 +76,41 @@
 		floating,
 		popouts,
 		snapThreshold,
-		messages: { ...defaultMessages, ...messages },
+		messages: {
+			...defaultMessages,
+			...messages,
+		},
 		tab,
 		icon,
 	}));
+
 	setDock(dock);
 
 	$effect(() => controller?.connect(dock));
 
 	const maximized = $derived.by(() => {
-		const id = dock.layout.maximized;
-		const location = id ? findStack(dock.layout, id) : undefined;
+		const mId = dock.layout.maximized;
+		const location = mId ? findStack(dock.layout, mId) : undefined;
+
 		return location?.container.type === "dock" ? location.stack : null;
 	});
+
 	const tabIds = $derived(Object.keys(dock.layout.tabs));
 
 	let locations = new Map<string, string>();
+
 	$effect.pre(() => {
 		const next = tabLocations(dock.layout);
+
 		for (const [tab, where] of locations) {
-			if (next.get(tab) !== where) dock.content.park(tab);
+			if (next.get(tab) !== where) {
+				dock.content.park(tab);
+			}
 		}
+
 		locations = next;
 	});
+
 	$effect(() => {
 		tabLocations(dock.layout);
 		dock.content.restore();
@@ -108,8 +118,11 @@
 
 	function attachRoot(el: HTMLElement) {
 		dock.root = el;
+
 		return () => {
-			if (dock.root === el) dock.root = null;
+			if (dock.root === el) {
+				dock.root = null;
+			}
 		};
 	}
 </script>
@@ -120,6 +133,10 @@
 	role="presentation"
 	data-dock-workspace={id}
 	data-dragging={dock.drag.source ? "" : undefined}
+	onkeydown={dock.keydown}
+	ondragover={dock.dragover}
+	ondragleave={dock.dragleave}
+	ondrop={dock.dropExternal}
 	style:--dock-header-size="{headerSize}px"
 	style:position="relative"
 	style:display="flex"
@@ -127,13 +144,15 @@
 	style:min-width="0"
 	style:min-height="0"
 	style:user-select={dock.drag.source ? "none" : undefined}
-	onkeydown={dock.keydown}
-	ondragover={dock.dragover}
-	ondragleave={dock.dragleave}
-	ondrop={dock.dropExternal}
 	{@attach attachRoot}
 >
-	<div data-dock-area style:display="flex" style:flex="1" style:min-width="0" style:min-height="0">
+	<div
+		data-dock-area
+		style:display="flex"
+		style:flex="1"
+		style:min-width="0"
+		style:min-height="0"
+	>
 		{#if maximized}
 			<DockStack stack={maximized} container={{ type: "dock" }} maximized />
 		{:else if dock.layout.root?.type === "split"}
@@ -144,17 +163,26 @@
 			{@render empty?.()}
 		{/if}
 	</div>
+
 	{#if floating}
 		<FloatingLayer />
 	{/if}
+
 	{#each dock.layout.popouts as popout (popout.id)}
 		<PopoutWindow {popout} />
 	{/each}
+
 	<DropIndicator view="main" />
+
 	<div data-dock-parking hidden {@attach dock.content.parking}>
 		<span hidden></span>
+
 		{#each tabIds as tabId (tabId)}
-			<div data-dock-content={tabId} style:display="contents" {@attach dock.content.content(tabId)}>
+			<div
+				data-dock-content={tabId}
+				style:display="contents"
+				{@attach dock.content.content(tabId)}
+			>
 				{@render content(dock.layout.tabs[tabId])}
 			</div>
 		{/each}

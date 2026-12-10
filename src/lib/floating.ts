@@ -1,13 +1,10 @@
-import {
-	createChange,
-	createResize,
-	definePrimitive,
-	live,
-	type ChangeDetails,
-	type ResizeBox,
-	type ResizeDraft,
-	type ResizeHandle,
-	type ResizeReason,
+import { createChange, createResize, definePrimitive, live } from "@ui-sdk/core";
+import type {
+	ChangeDetails,
+	ResizeBox,
+	ResizeDraft,
+	ResizeHandle,
+	ResizeReason,
 } from "@ui-sdk/core";
 
 // resize.keydown ignores the move handle, though the docs say it moves the box.
@@ -30,12 +27,14 @@ const HANDLE_STYLES: Record<string, string> = {
 	sw: `bottom: -${CORNER / 2}px; left: -${CORNER / 2}px; width: ${CORNER}px; height: ${CORNER}px`,
 	se: `bottom: -${CORNER / 2}px; right: -${CORNER / 2}px; width: ${CORNER}px; height: ${CORNER}px`,
 };
-for (const handle in HANDLE_STYLES)
+
+for (const handle in HANDLE_STYLES) {
 	HANDLE_STYLES[handle] = `position: absolute; ${HANDLE_STYLES[handle]}`;
+}
 
 export type FloatingBoxes = Record<string, ResizeBox>;
 
-export type FloatingOptions = {
+export interface FloatingOptions {
 	boxes?: FloatingBoxes;
 	defaultBoxes?: FloatingBoxes;
 	onBoxesChange?: (boxes: FloatingBoxes, details: ChangeDetails<ResizeReason>) => void;
@@ -44,7 +43,7 @@ export type FloatingOptions = {
 	minHeight?: number;
 	bounds?: () => { left: number; top: number; right: number; bottom: number } | undefined;
 	label?: (key: string) => string | undefined;
-};
+}
 
 export const floating = definePrimitive({
 	name: "dock-floating",
@@ -101,26 +100,35 @@ export const floating = definePrimitive({
 			attrs: (_state, { api }) => ({ type: "button", ...api.resize.handleAttrs("move") }),
 			on: {
 				pointerdown: (event, { el, api, key }) =>
-					api.resize.pointerdown(event as PointerEvent, key, "move", el!),
+					api.resize.pointerdown(event, key, "move", el!),
 				keydown: (event, { api, key }) => {
-					const keyboard = event as KeyboardEvent;
-					if (api.resize.keydown(keyboard, key, "move")) return;
+					const keyboard = event;
+
+					if (api.resize.keydown(keyboard, key, "move")) {
+						return;
+					}
+
 					const [dx, dy] = ARROWS[keyboard.key] ?? [0, 0];
+
 					if (
 						keyboard.altKey ||
 						keyboard.ctrlKey ||
 						keyboard.metaKey ||
 						(dx === 0 && dy === 0)
-					)
+					) {
 						return;
+					}
+
 					const step = keyboard.shiftKey ? 10 : 1;
+
 					if (
 						api.resize.resizeBy(key, "move", dx * step, dy * step, {
 							reason: "resize-key",
 							event: keyboard,
 						})
-					)
+					) {
 						keyboard.preventDefault();
+					}
 				},
 			},
 		}),
@@ -137,9 +145,9 @@ export const floating = definePrimitive({
 			},
 			on: {
 				pointerdown: (event, { el, api, key, props }) =>
-					api.resize.pointerdown(event as PointerEvent, key, props.handle, el!),
+					api.resize.pointerdown(event, key, props.handle, el!),
 				keydown: (event, { api, key, props }) => {
-					api.resize.keydown(event as KeyboardEvent, key, props.handle);
+					api.resize.keydown(event, key, props.handle);
 				},
 			},
 		}),

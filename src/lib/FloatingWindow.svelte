@@ -1,11 +1,13 @@
 <script lang="ts">
 	import type { ResizeHandle } from "@ui-sdk/core";
 	import { usePart } from "@ui-sdk/svelte/primitive";
+
+	import type { FloatingWindow } from "./model/index.js";
+
 	import { getDock } from "./dock.svelte.js";
 	import DockStack from "./DockStack.svelte";
-	import FloatingHandle from "./FloatingHandle.svelte";
 	import { floating } from "./floating.js";
-	import type { FloatingWindow } from "./model/index.js";
+	import FloatingHandle from "./FloatingHandle.svelte";
 
 	interface Props {
 		window: FloatingWindow;
@@ -13,10 +15,14 @@
 	}
 
 	let { window, move }: Props = $props();
+
 	const dock = getDock();
+
 	const part = usePart(floating, "window", () => ({ value: window.id }));
 	const gripPart = usePart(floating, "grip", () => ({ value: window.id }));
+
 	const label = $derived(dock.stackLabel(window.stack.id));
+
 	const handles: [ResizeHandle, string][] = [
 		["n", "top"],
 		["s", "bottom"],
@@ -48,8 +54,13 @@
 				</button>
 			{/snippet}
 		</DockStack>
+
 		{#each handles as [handle, where] (handle)}
-			<FloatingHandle value={window.id} {handle} label={`Resize ${label} from the ${where}`} />
+			<FloatingHandle
+				value={window.id}
+				{handle}
+				label={`Resize ${label} from the ${where}`}
+			/>
 		{/each}
 	</div>
 {/if}

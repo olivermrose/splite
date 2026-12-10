@@ -1,5 +1,3 @@
-import { normalize } from "./normalize.js";
-import { createIds } from "./tree.js";
 import type {
 	DockTab,
 	FloatingWindow,
@@ -11,6 +9,9 @@ import type {
 	StackNode,
 	WorkspaceLayout,
 } from "./types.js";
+
+import { normalize } from "./normalize.js";
+import { createIds } from "./tree.js";
 
 export function stack(
 	tabs: string[],
@@ -52,24 +53,30 @@ export interface LayoutInit<T extends DockTab> {
 export function createLayout<T extends DockTab>(init: LayoutInit<T>): WorkspaceLayout<T> {
 	const draft: WorkspaceLayout<T> = {
 		root: init.root ?? null,
-		floating: (init.floating ?? []).map((window) => ({
+		floating: (init.floating ?? []).map<FloatingWindow>((window) => ({
 			id: window.id ?? "",
 			...window,
-		})) as FloatingWindow[],
-		popouts: (init.popouts ?? []).map((window) => ({
+		})),
+		popouts: (init.popouts ?? []).map<PopoutWindow>((window) => ({
 			id: window.id ?? "",
 			...window,
-		})) as PopoutWindow[],
+		})),
 		maximized: init.maximized ?? null,
 		tabs: Object.fromEntries(init.tabs.map((tab) => [tab.id, tab])),
 	};
+
 	const ids = createIds(draft);
-	const name = <N extends { id: string }>(node: N, prefix: string): N =>
-		node.id ? node : { ...node, id: ids(prefix) };
-	const visit = (node: LayoutNode): LayoutNode =>
-		node.type === "stack"
+
+	function name<N extends { id: string }>(node: N, prefix: string): N {
+		return node.id ? node : { ...node, id: ids(prefix) };
+	}
+
+	function visit(node: LayoutNode): LayoutNode {
+		return node.type === "stack"
 			? name(node, "stack")
 			: name({ ...node, children: node.children.map(visit) }, "split");
+	}
+
 	return normalize({
 		...draft,
 		root: draft.root ? visit(draft.root) : null,

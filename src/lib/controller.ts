@@ -5,13 +5,19 @@ import type { DockTab, DropTarget, WorkspaceLayout } from "./model/index.js";
 // runs onLayoutChange, so the app can refuse it.
 export function createWorkspaceController<T extends DockTab = DockTab>() {
 	let dock: DockContext<T> | null = null;
-	const run = <R>(fn: (dock: DockContext<T>) => R, fallback: R): R =>
-		dock ? fn(dock) : fallback;
+
+	function run<R>(fn: (dock: DockContext<T>) => R, fallback: R): R {
+		return dock ? fn(dock) : fallback;
+	}
+
 	return {
 		connect(next: DockContext<T>) {
 			dock = next;
+
 			return () => {
-				if (dock === next) dock = null;
+				if (dock === next) {
+					dock = null;
+				}
 			};
 		},
 		getLayout: (): WorkspaceLayout<T> | undefined => dock?.layout,

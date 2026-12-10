@@ -1,10 +1,14 @@
 <script lang="ts">
-	import { createWorkspaceController, Workspace, type WorkspaceLayout } from "#lib";
 	import { Toolbar, ToolbarButton } from "@ui-sdk/svelte/toolbar";
 	import { onMount } from "svelte";
-	import DemoContent from "./DemoContent.svelte";
+
+	import { createWorkspaceController, Workspace } from '#lib';
+import type { WorkspaceLayout } from '#lib';
+
+	import { demoLayout } from './demo.js';
+import type { DemoTab } from './demo.js';
 	import "./demo.css";
-	import { demoLayout, type DemoTab } from "./demo.js";
+	import DemoContent from "./DemoContent.svelte";
 
 	const KEY = "splite-demo-layout";
 	const controller = createWorkspaceController<DemoTab>();
@@ -13,7 +17,10 @@
 
 	onMount(() => {
 		const saved = localStorage.getItem(KEY);
-		if (!saved) return;
+
+		if (!saved) {
+			return;
+		}
 		try {
 			layout = { ...JSON.parse(saved), popouts: [] };
 		} catch {
@@ -28,7 +35,10 @@
 	function newFile() {
 		files++;
 		const id = `untitled-${files}-${Date.now()}`;
-		controller.add({ id, title: `Untitled-${files}`, kind: "file", text: "" }, { type: "stack", stack: "editor" });
+		controller.add(
+			{ id, title: `Untitled-${files}`, kind: "file", text: "" },
+			{ type: "stack", stack: "editor" },
+		);
 		controller.focusTab(id);
 	}
 
@@ -39,7 +49,10 @@
 
 	async function dropped(data: DataTransfer): Promise<DemoTab[] | null> {
 		const list = [...data.files];
-		if (list.length === 0) return null;
+
+		if (list.length === 0) {
+			return null;
+		}
 		return Promise.all(
 			list.map(async (file) => ({
 				id: `file-${file.name}-${file.lastModified}`,
@@ -58,9 +71,13 @@
 <div class="demo">
 	<Toolbar class="demo-bar" aria-label="Workspace actions">
 		<ToolbarButton class="demo-button" onclick={newFile}>New file</ToolbarButton>
-		<ToolbarButton class="demo-button" onclick={() => controller.focusTab("terminal")}>Go to terminal</ToolbarButton>
+		<ToolbarButton class="demo-button" onclick={() => controller.focusTab("terminal")}
+			>Go to terminal</ToolbarButton
+		>
 		<ToolbarButton class="demo-button" onclick={reset}>Reset layout</ToolbarButton>
-		<span class="demo-tip">F6 cycles groups · Shift+F10 opens a tab's menu · drop files anywhere</span>
+		<span class="demo-tip"
+			>F6 cycles groups · Shift+F10 opens a tab's menu · drop files anywhere</span
+		>
 	</Toolbar>
 	<Workspace
 		class="demo-workspace"

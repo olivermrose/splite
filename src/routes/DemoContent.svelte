@@ -3,6 +3,7 @@
 	import { Input } from "@ui-sdk/svelte/input";
 	import { Textarea } from "@ui-sdk/svelte/textarea";
 	import { onMount } from "svelte";
+
 	import type { DemoTab } from "./demo.js";
 
 	interface Props {
@@ -13,7 +14,9 @@
 	let seconds = $state(0);
 
 	onMount(() => {
-		if (tab.kind !== "terminal") return;
+		if (tab.kind !== "terminal") {
+			return;
+		}
 		const timer = setInterval(() => seconds++, 1000);
 		return () => clearInterval(timer);
 	});
@@ -29,7 +32,9 @@
 		<Field class="demo-field">
 			<FieldLabel class="demo-label">Search files</FieldLabel>
 			<Input class="demo-input" placeholder="Type to search" />
-			<FieldDescription class="demo-hint">The query survives moving this tab anywhere.</FieldDescription>
+			<FieldDescription class="demo-hint"
+				>The query survives moving this tab anywhere.</FieldDescription
+			>
 		</Field>
 	{:else if tab.kind === "terminal"}
 		<pre class="demo-terminal">$ vp dev

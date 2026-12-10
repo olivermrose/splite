@@ -1,10 +1,12 @@
 import { render, screen } from "@testing-library/svelte";
 import { expect, test } from "vite-plus/test";
+import { userEvent } from "vite-plus/test/browser";
+
 import { findStack, findTab } from "#lib";
+
 import WorkspaceFixture from "./fixtures/WorkspaceFixture.svelte";
 import { Harness } from "./harness.svelte";
 import { ide } from "./layout";
-import { userEvent } from "vite-plus/test/browser";
 import { center, drag, frame, moveTo, press, release } from "./mouse";
 
 const tabEl = (name: string) => screen.getByRole("tab", { name });
@@ -13,8 +15,13 @@ const bodyEl = (id: string) => stackEl(id).querySelector<HTMLElement>("[data-doc
 const stackOf = (layout: ReturnType<typeof ide>, tab: string) => findTab(layout, tab)?.stack;
 
 function shape(node: ReturnType<typeof ide>["root"]): unknown {
-	if (!node) return null;
-	if (node.type === "stack") return node.tabs.join(",");
+	if (!node) {
+		return null;
+	}
+
+	if (node.type === "stack") {
+		return node.tabs.join(",");
+	}
 	return { [node.orientation[0]]: node.children.map(shape) };
 }
 

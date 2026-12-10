@@ -1,7 +1,9 @@
 import { render, screen } from "@testing-library/svelte";
 import { expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
+
 import { findTab } from "#lib";
+
 import WorkspaceFixture from "./fixtures/WorkspaceFixture.svelte";
 import { Harness } from "./harness.svelte";
 import { ide } from "./layout";
@@ -9,8 +11,11 @@ import { frame } from "./mouse";
 
 async function until(check: () => boolean, timeout = 2000) {
 	const start = performance.now();
+
 	while (!check()) {
-		if (performance.now() - start > timeout) throw new Error("timed out");
+		if (performance.now() - start > timeout) {
+			throw new Error("timed out");
+		}
 		await new Promise((resolve) => setTimeout(resolve, 20));
 	}
 }

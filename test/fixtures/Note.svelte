@@ -7,9 +7,11 @@
 	}
 
 	let { id, mounts }: Props = $props();
+
 	onMount(() => {
 		mounts[id] = (mounts[id] ?? 0) + 1;
 	});
+
 	onDestroy(() => {
 		mounts[id] = (mounts[id] ?? 0) - 1;
 	});
@@ -19,5 +21,7 @@
 	{id} notes
 	<input aria-label={`${id} notes`} data-testid={`input-${id}`} />
 </label>
+
 <div data-testid={`fill-${id}`} style:height="100%"></div>
+
 <iframe title={`${id} frame`} data-testid={`frame-${id}`} srcdoc="<p>frame</p>"></iframe>

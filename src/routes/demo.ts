@@ -1,4 +1,5 @@
-import { createLayout, split, stack, type DockTab, type WorkspaceLayout } from "#lib";
+import { createLayout, split, stack } from '#lib';
+import type { DockTab, WorkspaceLayout } from '#lib';
 
 export interface DemoTab extends DockTab {
 	kind: "file" | "search" | "terminal" | "preview" | "note";

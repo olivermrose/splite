@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { ResizeHandle } from "@ui-sdk/core";
 	import { usePart } from "@ui-sdk/svelte/primitive";
+
 	import { floating } from "./floating.js";
 
 	interface Props {
@@ -10,6 +11,7 @@
 	}
 
 	let { value, handle, label }: Props = $props();
+
 	const part = usePart(floating, "handle", () => ({ value, handle }));
 </script>
 

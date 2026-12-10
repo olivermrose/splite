@@ -1,4 +1,5 @@
-import { createLayout, split, stack, type DockTab } from "#lib";
+import { createLayout, split, stack } from '#lib';
+import type { DockTab } from '#lib';
 
 export const tab = (id: string, extra: Partial<DockTab> = {}): DockTab => ({
 	id,

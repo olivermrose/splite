@@ -6,12 +6,15 @@
 	}
 
 	let { view }: Props = $props();
+
 	const dock = getDock();
+
 	const hint = $derived(dock.drag.hint?.view === view ? dock.drag.hint : null);
 </script>
 
 {#if hint?.rect}
 	<div
+		aria-hidden="true"
 		data-dock-indicator
 		data-line={hint.rect.width <= 2 || hint.rect.height <= 2 ? "" : undefined}
 		data-target={hint.target.type}
@@ -22,6 +25,5 @@
 		style:width="{hint.rect.width}px"
 		style:height="{hint.rect.height}px"
 		style:pointer-events="none"
-		aria-hidden="true"
 	></div>
 {/if}

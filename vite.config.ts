@@ -1,8 +1,11 @@
+import { oxfmt } from "@olivermrose/config/oxfmt";
+import { oxlint } from "@olivermrose/config/oxlint";
 import adapter from "@sveltejs/adapter-auto";
 import { sveltekit } from "@sveltejs/kit/vite";
 import { svelteTesting } from "@testing-library/svelte/vite";
 import { defineConfig, lazyPlugins } from "vite-plus";
 import { playwright } from "vite-plus/test/browser-playwright";
+
 import { commands } from "./test/commands";
 
 export default defineConfig({
@@ -42,33 +45,33 @@ export default defineConfig({
 	staged: {
 		"*": "vp check --fix",
 	},
-	fmt: {
-		tabWidth: 4,
-		useTabs: true,
-		overrides: [
-			{
-				files: ["*.yml", "*.yaml"],
-				options: {
-					tabWidth: 2,
+	fmt: oxfmt({ svelte: true }),
+	lint: oxlint(
+		{},
+		{
+			jsPlugins: [
+				{
+					name: "vite-plus",
+					specifier: "vite-plus/oxlint-plugin",
 				},
+			],
+			rules: {
+				"vite-plus/prefer-vite-plus-imports": "error",
 			},
-		],
-	},
-	lint: {
-		jsPlugins: [
-			{
-				name: "vite-plus",
-				specifier: "vite-plus/oxlint-plugin",
+			options: {
+				typeAware: true,
+				typeCheck: true,
 			},
-		],
-		rules: {
-			"vite-plus/prefer-vite-plus-imports": "error",
+			overrides: [
+				{
+					files: ["**/*.svelte"],
+					rules: {
+						"import/no-self-import": "off",
+					},
+				},
+			],
 		},
-		options: {
-			typeAware: true,
-			typeCheck: true,
-		},
-	},
+	),
 	plugins: lazyPlugins(() => [
 		sveltekit({
 			compilerOptions: {

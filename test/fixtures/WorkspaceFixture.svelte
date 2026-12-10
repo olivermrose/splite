@@ -1,6 +1,7 @@
 <script lang="ts">
-	import { Workspace, type DockTab, type WorkspaceLayout } from "#lib";
-	import type { WorkspaceController } from "#lib";
+	import { Workspace } from '#lib';
+import type { DockTab, WorkspaceLayout, WorkspaceController } from '#lib';
+
 	import Note from "./Note.svelte";
 
 	interface Props {
@@ -26,22 +27,22 @@
 	}: Props = $props();
 </script>
 
-<div style:width="{width}px" style:height="{height}px" style:display="flex" data-testid="frame">
+<div data-testid="frame" style:width="{width}px" style:height="{height}px" style:display="flex">
 	<Workspace
-		style="flex: 1"
-		bind:layout
 		{controller}
+		icon={icons ? icon : undefined}
 		{onExternalDrop}
 		onLayoutChange={(_next, details) => log.push(`change:${details.reason}`)}
 		onLayoutCommit={(_next, details) => log.push(`commit:${details.reason}`)}
-		icon={icons ? icon : undefined}
+		style="flex: 1"
+		bind:layout
 	>
 		{#snippet content(tab)}
 			<Note id={tab.id} {mounts} />
 		{/snippet}
 	</Workspace>
 
-{#snippet icon(name: string)}
-	<svg data-icon={name} aria-hidden="true" width="16" height="16"></svg>
-{/snippet}
+	{#snippet icon(name: string)}
+		<svg data-icon={name} aria-hidden="true" width="16" height="16"></svg>
+	{/snippet}
 </div>
