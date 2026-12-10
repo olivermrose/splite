@@ -6,6 +6,7 @@
 	import type { DockTab, WorkspaceLayout } from "./model/index.js";
 	import type {
 		ExternalDrop,
+		TabContextMenuDetails,
 		ToolbarContext,
 		WorkspaceChangeDetails,
 		WorkspaceClasses,
@@ -36,6 +37,7 @@
 		empty?: Snippet;
 		onExternalDrop?: ExternalDrop<T>;
 		acceptExternal?: (data: DataTransfer) => boolean;
+		onTabContextMenu?: (tab: T, details: TabContextMenuDetails) => void;
 		controller?: WorkspaceController<T>;
 		headerSize?: number;
 		floating?: boolean;
@@ -58,6 +60,7 @@
 		empty,
 		onExternalDrop,
 		acceptExternal,
+		onTabContextMenu,
 		controller,
 		headerSize = 34,
 		floating = true,
@@ -91,6 +94,7 @@
 		onLayoutCommit,
 		onExternalDrop,
 		acceptExternal,
+		onTabContextMenu,
 		headerSize,
 		floating,
 		popouts,

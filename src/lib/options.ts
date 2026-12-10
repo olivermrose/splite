@@ -81,6 +81,7 @@ export interface DockOptions<T extends DockTab> {
 	onLayoutCommit?: (layout: WorkspaceLayout<T>, details: WorkspaceCommitDetails) => void;
 	onExternalDrop?: ExternalDrop<T>;
 	acceptExternal?: (data: DataTransfer) => boolean;
+	onTabContextMenu?: (tab: T, details: TabContextMenuDetails) => void;
 	headerSize: number;
 	floating: boolean;
 	popouts: boolean;
@@ -91,6 +92,13 @@ export interface DockOptions<T extends DockTab> {
 	toolbar?: Snippet<[ToolbarContext<T>, Snippet]>;
 	menu: boolean;
 	classes?: WorkspaceClasses;
+}
+
+export type MenuAnchor = HTMLElement | { x: number; y: number };
+
+export interface TabContextMenuDetails {
+	event: MouseEvent | KeyboardEvent;
+	anchor: MenuAnchor;
 }
 
 export interface ToolbarContext<T extends DockTab = DockTab> {

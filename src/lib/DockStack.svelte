@@ -191,17 +191,7 @@
 	}
 
 	function tabContextMenu(tab: string, event: MouseEvent) {
-		if (!dock.options.menu) {
-			return;
-		}
-
-		event.preventDefault();
-
-		void menu.open({
-			payload: tab,
-			anchor: { x: event.clientX, y: event.clientY },
-			focus: "first",
-		});
+		dock.tabContextMenu(tab, event, { x: event.clientX, y: event.clientY });
 	}
 
 	function menuTab() {

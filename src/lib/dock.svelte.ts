@@ -23,6 +23,7 @@ import type {
 import type {
 	Added,
 	DockOptions,
+	MenuAnchor,
 	PanelConstraints,
 	Pixels,
 	WorkspaceChangeReason,
@@ -171,7 +172,7 @@ export class DockContext<T extends DockTab> {
 
 	#splits = new Map<string, ResizableController>();
 	#stacks = new Map<string, HTMLElement>();
-	#menus = new Map<string, (tab: string, anchor: HTMLElement) => void>();
+	#menus = new Map<string, (tab: string, anchor: MenuAnchor) => void>();
 	#views = new Map<string, Window>();
 
 	#collapsing = false;
@@ -331,7 +332,7 @@ export class DockContext<T extends DockTab> {
 		};
 	}
 
-	public registerMenu(stack: string, open: (tab: string, anchor: HTMLElement) => void) {
+	public registerMenu(stack: string, open: (tab: string, anchor: MenuAnchor) => void) {
 		this.#menus.set(stack, open);
 		return () => {
 			if (this.#menus.get(stack) === open) {
@@ -363,7 +364,7 @@ export class DockContext<T extends DockTab> {
 	/**
 	 * Opens the tab's menu, and returns whether there was one to open.
 	 */
-	public openMenu(tab: string, anchor: HTMLElement) {
+	public openMenu(tab: string, anchor: MenuAnchor) {
 		const location = findTab(this.layout, tab);
 		const open = location && this.#menus.get(location.stack.id);
 
@@ -373,6 +374,18 @@ export class DockContext<T extends DockTab> {
 
 		open(tab, anchor);
 		return true;
+	}
+
+	public tabContextMenu(tab: string, event: MouseEvent | KeyboardEvent, anchor: MenuAnchor) {
+		const data = this.tab(tab);
+		const handler = this.options.onTabContextMenu;
+
+		if (data && handler) {
+			event.preventDefault();
+			handler(data, { event, anchor });
+		} else if (this.openMenu(tab, anchor)) {
+			event.preventDefault();
+		}
 	}
 
 	public constraints(node: LayoutNode, group: number, siblings: number): PanelConstraints {
@@ -897,10 +910,7 @@ export class DockContext<T extends DockTab> {
 		}
 
 		if (matchesShortcut(event, "shift+F10") || event.key === "ContextMenu") {
-			if (this.openMenu(tab, el)) {
-				event.preventDefault();
-			}
-
+			this.tabContextMenu(tab, event, el);
 			return;
 		}
 

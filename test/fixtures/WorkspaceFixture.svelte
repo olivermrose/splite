@@ -1,5 +1,11 @@
 <script lang="ts">
-	import type { DockTab, WorkspaceClasses, WorkspaceController, WorkspaceLayout } from "#lib";
+	import type {
+		DockTab,
+		TabContextMenuDetails,
+		WorkspaceClasses,
+		WorkspaceController,
+		WorkspaceLayout,
+	} from "#lib";
 
 	import { Workspace } from "#lib";
 
@@ -16,6 +22,7 @@
 		icons?: boolean;
 		classes?: WorkspaceClasses;
 		menu?: boolean;
+		onTabContextMenu?: (tab: DockTab, details: TabContextMenuDetails) => void;
 	}
 
 	let {
@@ -29,6 +36,7 @@
 		icons = true,
 		classes,
 		menu = true,
+		onTabContextMenu,
 	}: Props = $props();
 </script>
 
@@ -36,6 +44,7 @@
 	<Workspace
 		{classes}
 		{menu}
+		{onTabContextMenu}
 		{controller}
 		icon={icons ? icon : undefined}
 		{onExternalDrop}

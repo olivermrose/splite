@@ -3,6 +3,8 @@ export { createWorkspaceController, type WorkspaceController } from "./controlle
 export {
 	defaultMessages,
 	type ExternalDrop,
+	type MenuAnchor,
+	type TabContextMenuDetails,
 	type ToolbarContext,
 	type WorkspaceChangeDetails,
 	type WorkspaceChangeReason,
