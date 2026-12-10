@@ -5,8 +5,10 @@ export {
 	type ExternalDrop,
 	type WorkspaceChangeDetails,
 	type WorkspaceChangeReason,
+	type WorkspaceClasses,
 	type WorkspaceCommitDetails,
 	type WorkspaceIcon,
 	type WorkspaceMessages,
+	type WorkspacePart,
 } from "./options.js";
 export * from "./model/index.js";

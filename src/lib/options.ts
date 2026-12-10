@@ -1,5 +1,6 @@
 import type { ChangeSource } from "@ui-sdk/core";
 import type { Snippet } from "svelte";
+import type { ClassValue } from "svelte/elements";
 
 import type { DockTab, DropTarget, WorkspaceLayout } from "./model/index.js";
 
@@ -80,7 +81,35 @@ export interface DockOptions<T extends DockTab> {
 	messages: WorkspaceMessages;
 	tab?: Snippet<[T]>;
 	icon?: Snippet<[WorkspaceIcon]>;
+	classes?: WorkspaceClasses;
 }
+
+export type WorkspacePart =
+	| "stack"
+	| "header"
+	| "tabList"
+	| "tab"
+	| "tabTitle"
+	| "tabClose"
+	| "toolbar"
+	| "action"
+	| "menu"
+	| "menuItem"
+	| "body"
+	| "panel"
+	| "split"
+	| "splitPanel"
+	| "splitHandle"
+	| "window"
+	| "windowGrip"
+	| "windowHandle"
+	| "popout"
+	| "indicator";
+
+/**
+ * Classes for the elements the workspace renders. Their data attributes carry their state.
+ */
+export type WorkspaceClasses = Partial<Record<WorkspacePart, ClassValue>>;
 
 export type Pixels = `${number}px`;
 

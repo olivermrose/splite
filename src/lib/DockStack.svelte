@@ -259,6 +259,7 @@
 </script>
 
 <div
+	class={dock.classes.stack}
 	data-dock-stack={stack.id}
 	data-dock-container={container.type}
 	data-collapsed={collapsed ? "" : undefined}
@@ -282,6 +283,7 @@
 	>
 		<!-- svelte-ignore a11y_no_static_element_interactions -->
 		<div
+			class={dock.classes.header}
 			data-dock-header
 			style:display="flex"
 			style:flex-shrink="0"
@@ -291,6 +293,7 @@
 			{@render grip?.()}
 
 			<TabsList
+				class={dock.classes.tabList}
 				aria-label={label}
 				data-dock-tabbar={stack.id}
 				style="display: flex; min-width: 0"
@@ -299,24 +302,25 @@
 					{const tab = $derived(dock.tab(id))}
 
 					<TabsTab
+						class={dock.classes.tab}
 						title={tab?.title}
 						value={id}
 						data-dock-tab={id}
-						onpointerdown={(event: PointerEvent) => tabDown(id, event)}
-						onclick={(event: MouseEvent) => tabClick(id, event)}
-						onauxclick={(event: MouseEvent) => tabAuxClick(id, event)}
-						oncontextmenu={(event: MouseEvent) => tabContextMenu(id, event)}
-						onkeydown={(event: KeyboardEvent) => dock.tabKeydown(id, event)}
+						onpointerdown={(event) => tabDown(id, event)}
+						onclick={(event) => tabClick(id, event)}
+						onauxclick={(event) => tabAuxClick(id, event)}
+						oncontextmenu={(event) => tabContextMenu(id, event)}
+						onkeydown={(event) => dock.tabKeydown(id, event)}
 						style="touch-action: none"
 					>
-						<span data-dock-tab-title>
+						<span class={dock.classes.tabTitle} data-dock-tab-title>
 							{#if dock.renderTab && tab}{@render dock.renderTab(
 									tab,
 								)}{:else}{tab?.title ?? id}{/if}
 						</span>
 
 						{#if tab?.closable !== false}
-							<span data-dock-close aria-hidden="true">
+							<span class={dock.classes.tabClose} data-dock-close aria-hidden="true">
 								{@render dock.renderIcon?.("close")}
 							</span>
 						{/if}
@@ -327,15 +331,17 @@
 			<div data-dock-fill style:flex="1" style:min-width="0"></div>
 
 			<Toolbar
+				class={dock.classes.toolbar}
 				aria-label={`${label} actions`}
 				data-dock-toolbar
 				style="display: flex; flex-shrink: 0"
 			>
 				{#if container.type !== "dock"}
 					<ToolbarButton
+						class={dock.classes.action}
 						aria-label={`Dock ${label}`}
 						data-action="dock"
-						onclick={(event: MouseEvent) => dock.dock(container.id, undefined, event)}
+						onclick={(event) => dock.dock(container.id, undefined, event)}
 					>
 						{@render dock.renderIcon?.("dock")}
 					</ToolbarButton>
@@ -343,6 +349,7 @@
 
 				{#if collapsible && docked && !maximized}
 					<Toggle
+						class={dock.classes.action}
 						pressed={collapsed}
 						aria-label={`Collapse ${label}`}
 						data-action="collapse"
@@ -358,6 +365,7 @@
 
 				{#if canMaximize}
 					<Toggle
+						class={dock.classes.action}
 						pressed={maximized}
 						aria-label={`Maximize ${label}`}
 						data-action="maximize"
@@ -385,6 +393,7 @@
 						{#snippet render({ props })}
 							<MenuTrigger
 								{...props}
+								class={dock.classes.action}
 								controller={menu}
 								payload={stack.active ?? undefined}
 								aria-label={`More actions for ${label}`}
@@ -395,7 +404,11 @@
 						{/snippet}
 					</ToolbarButton>
 
-					<MenuContent data-dock-menu finalFocus={() => dock.tabElement(menuTab() ?? "")}>
+					<MenuContent
+						class={dock.classes.menu}
+						data-dock-menu
+						finalFocus={() => dock.tabElement(menuTab() ?? "")}
+					>
 						{#snippet children(state)}
 							{const tab = $derived(
 								typeof state.payload === "string" &&
@@ -408,34 +421,52 @@
 							{const index = $derived(tab ? stack.tabs.indexOf(tab) : -1)}
 
 							{#if data && data.closable !== false}
-								<MenuItem value="close">Close {data.title}</MenuItem>
+								<MenuItem class={dock.classes.menuItem} value="close">
+									Close {data.title}
+								</MenuItem>
 							{/if}
 
 							{#if stack.tabs.length > 1}
-								<MenuItem value="close-others">Close others</MenuItem>
+								<MenuItem class={dock.classes.menuItem} value="close-others">
+									Close others
+								</MenuItem>
+
 								<MenuSeparator />
 							{/if}
 
 							{#if index > 0}
-								<MenuItem value="move-left">Move left</MenuItem>
+								<MenuItem class={dock.classes.menuItem} value="move-left">
+									Move left
+								</MenuItem>
 							{/if}
 
 							{#if index >= 0 && index < stack.tabs.length - 1}
-								<MenuItem value="move-right">Move right</MenuItem>
+								<MenuItem class={dock.classes.menuItem} value="move-right">
+									Move right
+								</MenuItem>
 							{/if}
 
 							{#if docked && !maximized && stack.tabs.length > 1}
-								<MenuItem value="split-right">Split right</MenuItem>
-								<MenuItem value="split-down">Split down</MenuItem>
+								<MenuItem class={dock.classes.menuItem} value="split-right">
+									Split right
+								</MenuItem>
+
+								<MenuItem class={dock.classes.menuItem} value="split-down">
+									Split down
+								</MenuItem>
 							{/if}
 
 							{#if others.length > 0}
 								<MenuSub>
-									<MenuSubTrigger>Move to</MenuSubTrigger>
+									<MenuSubTrigger class={dock.classes.menuItem}>
+										Move to
+									</MenuSubTrigger>
 
-									<MenuSubContent data-dock-menu>
+									<MenuSubContent class={dock.classes.menu} data-dock-menu>
 										{#each others as other (other.stack.id)}
-											<MenuItem value={`move-to:${other.stack.id}`}
+											<MenuItem
+												class={dock.classes.menuItem}
+												value={`move-to:${other.stack.id}`}
 												>{dock.stackLabel(other.stack.id)}</MenuItem
 											>
 										{/each}
@@ -444,39 +475,49 @@
 							{/if}
 
 							{#if data && dock.options.floating && data.floatable !== false && !(container.type === "floating" && stack.tabs.length === 1)}
-								<MenuItem value="float">Float {data.title}</MenuItem>
+								<MenuItem class={dock.classes.menuItem} value="float">
+									Float {data.title}
+								</MenuItem>
 							{/if}
 
 							{#if data && dock.options.popouts && data.popoutable !== false && !(container.type === "popout" && stack.tabs.length === 1)}
-								<MenuItem value="popout">Open {data.title} in new window</MenuItem>
+								<MenuItem class={dock.classes.menuItem} value="popout">
+									Open {data.title} in new window
+								</MenuItem>
 							{/if}
 
 							<MenuSeparator />
 
 							{#if collapsible && docked && !maximized}
-								<MenuItem value="collapse">
+								<MenuItem class={dock.classes.menuItem} value="collapse">
 									{collapsed ? "Expand" : "Collapse"}
 									{label}
 								</MenuItem>
 							{/if}
 
 							{#if canMaximize}
-								<MenuItem value="maximize">
+								<MenuItem class={dock.classes.menuItem} value="maximize">
 									{maximized ? "Restore" : "Maximize"}
 									{label}
 								</MenuItem>
 							{/if}
 
 							{#if docked && dock.options.floating && dock.canDetach({ type: "stack", id: stack.id }, "float")}
-								<MenuItem value="float-group">Float {label}</MenuItem>
+								<MenuItem class={dock.classes.menuItem} value="float-group">
+									Float {label}
+								</MenuItem>
 							{/if}
 
 							{#if container.type !== "popout" && dock.options.popouts && dock.canDetach({ type: "stack", id: stack.id }, "popout")}
-								<MenuItem value="popout-group">Open {label} in new window</MenuItem>
+								<MenuItem class={dock.classes.menuItem} value="popout-group">
+									Open {label} in new window
+								</MenuItem>
 							{/if}
 
 							{#if container.type !== "dock"}
-								<MenuItem value="dock">Dock {label}</MenuItem>
+								<MenuItem class={dock.classes.menuItem} value="dock">
+									Dock {label}
+								</MenuItem>
 							{/if}
 						{/snippet}
 					</MenuContent>
@@ -485,6 +526,7 @@
 		</div>
 
 		<div
+			class={dock.classes.body}
 			hidden={collapsed || undefined}
 			data-dock-body={stack.id}
 			style:position="relative"
@@ -496,6 +538,7 @@
 					{#snippet render({ props })}
 						<div
 							{...props}
+							class={dock.classes.panel}
 							data-dock-panel
 							style:position="absolute"
 							style:inset="0"

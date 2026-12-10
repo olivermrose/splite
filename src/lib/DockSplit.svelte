@@ -79,6 +79,7 @@
 </script>
 
 <Resizable
+	class={dock.classes.split}
 	{controller}
 	orientation={split.orientation}
 	onLayoutChange={(_layout, details) => (reason = details.reason)}
@@ -96,10 +97,14 @@
 >
 	{#each split.children as child, index (child.id)}
 		{#if index > 0}
-			<ResizableHandle aria-label={`Resize ${dock.nodeLabel(split.children[index - 1])}`} />
+			<ResizableHandle
+				class={dock.classes.splitHandle}
+				aria-label={`Resize ${dock.nodeLabel(split.children[index - 1])}`}
+			/>
 		{/if}
 
 		<ResizablePanel
+			class={dock.classes.splitPanel}
 			id={dock.panelId(child.id)}
 			minSize={constraints[index]?.min}
 			maxSize={constraints[index]?.max}

@@ -7,6 +7,7 @@
 	import type {
 		ExternalDrop,
 		WorkspaceChangeDetails,
+		WorkspaceClasses,
 		WorkspaceCommitDetails,
 		WorkspaceIcon,
 		WorkspaceMessages,
@@ -38,6 +39,7 @@
 		popouts?: boolean;
 		snapThreshold?: number;
 		messages?: Partial<WorkspaceMessages>;
+		classes?: WorkspaceClasses;
 	}
 
 	let {
@@ -57,6 +59,7 @@
 		popouts = true,
 		snapThreshold = 10,
 		messages,
+		classes,
 		class: className,
 		...rest
 	}: Props = $props();
@@ -93,6 +96,7 @@
 		},
 		tab,
 		icon,
+		classes,
 	}));
 
 	setDock(dock);

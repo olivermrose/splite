@@ -111,6 +111,7 @@
 
 <div hidden>
 	<div
+		class={dock.classes.popout}
 		role="presentation"
 		data-dock-popout={popout.id}
 		data-dock-workspace={dock.id}

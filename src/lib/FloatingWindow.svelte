@@ -38,6 +38,7 @@
 {#if part.present}
 	<div
 		{...part.slot({
+			class: dock.classes.window,
 			"data-dock-window": window.id,
 			onpointerdowncapture: () => dock.raise(window.id),
 			onfocusin: () => dock.raise(window.id),
@@ -49,7 +50,12 @@
 			onheaderpointerdown={(event, header) => move(event, window.id, header)}
 		>
 			{#snippet grip()}
-				<button {...gripPart.slot({ "aria-label": `Move ${label}` })}>
+				<button
+					{...gripPart.slot({
+						class: dock.classes.windowGrip,
+						"aria-label": `Move ${label}`,
+					})}
+				>
 					{@render dock.renderIcon?.("grip")}
 				</button>
 			{/snippet}

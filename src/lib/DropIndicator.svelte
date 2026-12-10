@@ -14,6 +14,7 @@
 
 {#if hint?.rect}
 	<div
+		class={dock.classes.indicator}
 		aria-hidden="true"
 		data-dock-indicator
 		data-line={hint.rect.width <= 2 || hint.rect.height <= 2 ? "" : undefined}

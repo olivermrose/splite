@@ -26,6 +26,7 @@ import type {
 	PanelConstraints,
 	Pixels,
 	WorkspaceChangeReason,
+	WorkspaceClasses,
 } from "./options.js";
 
 import { ContentHost } from "./content.js";
@@ -190,6 +191,10 @@ export class DockContext<T extends DockTab> {
 
 	public get options() {
 		return this.#options();
+	}
+
+	public get classes(): WorkspaceClasses {
+		return this.options.classes ?? {};
 	}
 
 	public get renderIcon() {

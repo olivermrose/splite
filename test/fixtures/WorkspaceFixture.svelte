@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { DockTab, WorkspaceLayout, WorkspaceController } from "#lib";
+	import type { DockTab, WorkspaceClasses, WorkspaceController, WorkspaceLayout } from "#lib";
 
 	import { Workspace } from "#lib";
 
@@ -14,6 +14,7 @@
 		width?: number;
 		height?: number;
 		icons?: boolean;
+		classes?: WorkspaceClasses;
 	}
 
 	let {
@@ -25,11 +26,13 @@
 		width = 1000,
 		height = 600,
 		icons = true,
+		classes,
 	}: Props = $props();
 </script>
 
 <div data-testid="frame" style:width="{width}px" style:height="{height}px" style:display="flex">
 	<Workspace
+		{classes}
 		{controller}
 		icon={icons ? icon : undefined}
 		{onExternalDrop}
