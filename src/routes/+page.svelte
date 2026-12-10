@@ -1,33 +1,31 @@
 <script lang="ts">
-	import { untrack, type Snippet } from "svelte";
-	import {
-		createWorkspaceController,
-		normalizeWorkspaceModel,
-		TabsetMaximizeButton,
-		Workspace,
-		type TabNode,
-		type WorkspaceModelInput,
-	} from "#lib";
-	import { sections } from "#docs/sections.ts";
+	import type { Snippet } from "svelte";
+	import { untrack } from "svelte";
 	import { MediaQuery } from "svelte/reactivity";
+
+	import type { DockTab, WorkspaceLayout } from "#lib";
+
+	import WorkspaceIcon from "#docs/components/WorkspaceIcon.svelte";
+	import { sections } from "#docs/sections.ts";
+	import { createLayout, split, stack, ToolbarToggle, Workspace } from "#lib";
 
 	const managers = ["pnpm", "npm", "yarn", "bun"];
 
 	const tabSnippets: Record<string, Snippet> = {
 		splite: spliteTab,
-		model: modelTab,
+		layout: layoutTab,
 		docs: docsTab,
 	};
 
 	const lg = new MediaQuery("(width >= 64rem)");
-	const workspace = createWorkspaceController();
 
 	let copied = $state<string>();
-	let model = $state.raw(normalizeWorkspaceModel(defaultLayout())!);
+	// Starts narrow to match the server render; the effect below switches once hydrated.
+	let layout = $state.raw<WorkspaceLayout>(defaultLayout(false));
 
 	const json = $derived(
 		JSON.stringify(
-			model,
+			layout,
 			(_, value) => (typeof value === "number" ? Math.round(value * 100) / 100 : value),
 			2,
 		),
@@ -36,86 +34,58 @@
 	$effect(() => {
 		void lg.current;
 
-		untrack(() => workspace.setModel(defaultLayout()));
+		untrack(() => (layout = defaultLayout()));
 	});
 
-	function tab(id: string, title: string): TabNode<null> {
-		return {
-			id,
-			title,
-			data: null,
-			disableClose: true,
-		};
+	function tab(id: string, title: string): DockTab {
+		return { id, title, closable: false };
 	}
 
-	function defaultLayout(): WorkspaceModelInput {
-		if (!lg.current) {
-			return {
-				version: 1,
-				root: {
-					type: "split",
-					id: "root",
-					orientation: "vertical",
-					children: [
-						{
-							type: "tabset",
-							id: "top",
-							size: 50,
-							tabs: [tab("splite", "splite"), tab("model", "Model")],
-						},
-						{
-							type: "tabset",
-							id: "bottom",
-							size: 50,
-							tabs: [tab("docs", "Docs")],
-						},
-					],
-				},
-			};
+	function defaultLayout(wide = lg.current): WorkspaceLayout {
+		const installs = managers.map((manager) => tab(`install-${manager}`, manager));
+		const tabs = [
+			tab("splite", "splite"),
+			tab("layout", "Layout"),
+			...installs,
+			tab("docs", "Docs"),
+		];
+
+		if (!wide) {
+			return createLayout({
+				tabs,
+				root: split(
+					"vertical",
+					[stack(["splite", "layout"], { id: "top" }), stack(["docs"], { id: "bottom" })],
+					[50, 50],
+					"root",
+				),
+			});
 		}
 
-		return {
-			version: 1,
-			root: {
-				type: "split",
-				id: "root",
-				orientation: "horizontal",
-				children: [
-					{
-						type: "tabset",
-						id: "left",
-						size: 56,
-						tabs: [tab("splite", "splite")],
-					},
-					{
-						type: "split",
-						id: "right",
-						orientation: "vertical",
-						size: 44,
-						children: [
-							{
-								type: "tabset",
-								id: "model-ts",
-								size: 44,
-								tabs: [tab("model", "Model")],
-							},
-							{
-								type: "tabset",
-								id: "install-ts",
-								size: 24,
-								tabs: managers.map((m) => tab(`install-${m}`, m)),
-							},
-							{
-								type: "tabset",
-								id: "docs-ts",
-								size: 32,
-								tabs: [tab("docs", "Docs")],
-							},
+		return createLayout({
+			tabs,
+			root: split(
+				"horizontal",
+				[
+					stack(["splite"], { id: "left" }),
+					split(
+						"vertical",
+						[
+							stack(["layout"], { id: "layout-group" }),
+							stack(
+								installs.map(({ id }) => id),
+								{ id: "install-group" },
+							),
+							stack(["docs"], { id: "docs-group" }),
 						],
-					},
+						[44, 24, 32],
+						"right",
+					),
 				],
-			},
-		};
+				[56, 44],
+				"root",
+			),
+		});
 	}
 
 	async function copy(command: string) {
@@ -139,7 +109,7 @@
 				<button
 					class="underline-offset-2 hover:underline"
 					type="button"
-					onclick={() => workspace.setModel(defaultLayout())}
+					onclick={() => (layout = defaultLayout())}
 				>
 					Reset layout
 				</button>
@@ -155,10 +125,10 @@
 	</div>
 {/snippet}
 
-{#snippet modelTab()}
+{#snippet layoutTab()}
 	<div class="flex h-full flex-col">
 		<p class="border-b border-grid px-6 py-2 text-sm">
-			Drag a tab or a separator between panes and watch the page's layout model change.
+			Drag a tab or a separator between groups and watch the layout of this page change.
 		</p>
 
 		<pre class="flex-1 overflow-auto px-6 py-3 text-sm">{json}</pre>
@@ -210,60 +180,63 @@
 {/snippet}
 
 <main class="demo">
-	<Workspace controller={workspace} serverRenderTabContent style="height: 100vh;" bind:model>
+	<Workspace bind:layout headerSize={40} menu={false} style="height: 100vh;">
 		{#snippet content(tab)}
 			{#if tabSnippets[tab.id]}
 				{@render tabSnippets[tab.id]()}
 			{:else}
-				{@render installTab(tab.title!)}
+				{@render installTab(tab.title)}
 			{/if}
 		{/snippet}
 
-		{#snippet toolbar()}
-			<TabsetMaximizeButton>
-				<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-					<path
-						d="M1 4.5V1h3.5M11 7.5V11H7.5M7.5 1H11v3.5M4.5 11H1V7.5"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="1.5"
-					/>
-				</svg>
-			</TabsetMaximizeButton>
+		{#snippet icon(name)}
+			<WorkspaceIcon {name} />
+		{/snippet}
+
+		{#snippet toolbar(group)}
+			{#if group.canMaximize}
+				<ToolbarToggle
+					pressed={group.maximized}
+					aria-label="Maximize {group.label}"
+					data-action="maximize"
+					onPressedChange={(_pressed, details) => {
+						if (!group.toggleMaximized(details.event)) {
+							details.cancel();
+						}
+					}}
+				>
+					<WorkspaceIcon name={group.maximized ? "restore" : "maximize"} />
+				</ToolbarToggle>
+			{/if}
 		{/snippet}
 	</Workspace>
 </main>
 
 <style>
 	main :global {
-		[data-tabset-header] {
-			min-height: 2.5rem;
-		}
-
-		[data-tabset-id="left"],
-		[data-tabset-id="top"] {
+		[data-dock-stack="left"],
+		[data-dock-stack="top"] {
 			background: var(--color-red);
 			color: var(--color-surface);
 
-			[data-tabset-header] {
+			[data-dock-header] {
 				border-bottom-color: color-mix(in srgb, var(--color-surface) 45%, transparent);
 			}
 
-			[data-slot="workspace-tab"] {
+			[data-dock-tab] {
 				border-right-color: color-mix(in srgb, var(--color-surface) 45%, transparent);
 			}
 
-			[data-slot="workspace-tab"]::before,
-			[data-tabset-active] [data-slot="workspace-tab"]::before {
+			[data-dock-tab]::before {
 				border-color: var(--color-surface);
 			}
 
-			[data-slot="workspace-tab"][data-tab-selected]::before {
+			[data-dock-tab][aria-selected="true"]::before {
 				background-color: var(--color-surface);
 				border-color: var(--color-surface);
 			}
 
-			[data-tabset-maximize] {
+			[data-action] {
 				color: var(--color-surface);
 
 				&:hover {

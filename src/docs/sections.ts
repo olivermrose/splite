@@ -1,4 +1,5 @@
 import type { TocHeading } from "@mdsvex/plugin-toc";
+
 import type { DocMetadata } from "#docs/context.ts";
 
 type DocFrontmatter = Omit<DocMetadata, "plugin_data">;

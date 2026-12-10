@@ -1,6 +1,7 @@
 <script lang="ts">
-	import TableOfContents from "#docs/components/TableOfContents.svelte";
 	import type { Section } from "#docs/sections.ts";
+
+	import TableOfContents from "#docs/components/TableOfContents.svelte";
 
 	interface Props {
 		class?: string;

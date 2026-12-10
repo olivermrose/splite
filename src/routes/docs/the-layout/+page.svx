@@ -1,4 +1,4 @@
 ---
 order: 20
-title: The Model
+title: The Layout
 ---

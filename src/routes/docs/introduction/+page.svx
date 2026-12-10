@@ -1,26 +1,28 @@
 ---
 order: 0
 title: Introduction
-description: splite adds a workspace to your application. In the workspace, users can resize panes and drag tabs between tabsets. Users can also float a tabset above the other panes, or pop out a tabset into a separate window. The layout is a plain model that you manage and style, while splite controls the behavior.
+description: splite adds a workspace to your application. In the workspace, users can resize groups and drag tabs between groups. Users can also move a group into a floating window above the other groups, or into a separate browser window. The layout is a plain object that you keep and style, and splite controls the behavior.
 ---
 
 import Demo from "#docs/components/Demo.svelte";
 
 ## What Is a Workspace?
 
-A workspace is a set of panes. Many code editors and design tools use workspaces. The workspace has **splits**, and each split is horizontal or vertical. Each split contains **tabsets**, and each tabset contains **tabs**. A tabset shows only one tab at a time. The other tabs stay in the tab list of the tabset.
+A workspace is a set of panes. Many code editors and design tools use workspaces. The workspace has **splits**, and each split is horizontal or vertical. Each split contains **groups**, and each group contains **tabs**. A group shows only one tab at a time. The other tabs stay in the tab list of the group.
 
 splite handles each of these operations for you:
 
-- resizing panes
-- selecting and closing a tab
-- dragging a tab to a different tabset or to a new edge
-- collapsing and maximizing a tabset
-- floating a tabset above the other panes
-- popping out a tabset into a separate window
+- resizing groups
+- selecting, moving, and closing a tab
+- dragging a tab or a group to a different group or to a new edge
+- collapsing and maximizing a group
+- moving a group into a floating window above the other groups
+- moving a group into a separate browser window
+
+splite also has keyboard shortcuts to move between groups and to move and close tabs, and it announces changes to screen readers.
 
 <Demo />
 
 ## What splite Does Not Do
 
-splite is headless, meaning it controls the behavior and accessibility features, but it does not provide any default styling. splite renders plain elements that have data attributes that you can target to add your styles. Refer to [Styling](/docs/styling) for a list of all the attributes.
+splite is headless, meaning it controls the behavior and accessibility features, but it does not provide any default styling. splite renders plain elements that have data attributes, for example `data-dock-tab` and `data-collapsed`. Target these attributes in your CSS, or give your own classes to the elements with the `classes` prop. splite also does not include icons. Use the `icon` snippet to show your icons. Refer to [Styling](/docs/styling) for a list of all the attributes and parts.

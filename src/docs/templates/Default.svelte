@@ -4,14 +4,18 @@
 
 <script lang="ts">
 	import type { Snippet } from "svelte";
+
 	import { page } from "$app/state";
+
+	import type { DocMetadata } from "#docs/context.ts";
+	import type { Section } from "#docs/sections.ts";
+
 	import Header from "#docs/components/Header.svelte";
+	import IconArrow from "#docs/components/IconArrow.svelte";
 	import MobileNavigation from "#docs/components/MobileNavigation.svelte";
 	import SectionList from "#docs/components/SectionList.svelte";
-	import type { DocMetadata } from "#docs/context.ts";
 	import { ScrollSpy } from "#docs/scroll-spy.svelte.ts";
-	import { sections, findSection, type Section } from "#docs/sections.ts";
-	import IconArrow from "#docs/components/IconArrow.svelte";
+	import { sections, findSection } from "#docs/sections.ts";
 
 	interface Props extends DocMetadata {
 		children?: Snippet;

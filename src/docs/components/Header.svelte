@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { page } from "$app/state";
+
 	import { sections } from "#docs/sections.ts";
 
 	const links = $derived([

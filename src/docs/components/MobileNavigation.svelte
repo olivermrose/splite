@@ -7,10 +7,13 @@
 		DialogTitle,
 		DialogTrigger,
 	} from "@ui-sdk/svelte/dialog";
+
+	import type { Section } from "#docs/sections.ts";
+
 	import IconExpand from "#docs/components/IconExpand.svelte";
 	import SectionList from "#docs/components/SectionList.svelte";
 	import TableOfContents from "#docs/components/TableOfContents.svelte";
-	import { sections, type Section } from "#docs/sections.ts";
+	import { sections } from "#docs/sections.ts";
 
 	interface Props {
 		section?: Section;

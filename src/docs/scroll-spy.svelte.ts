@@ -36,11 +36,11 @@ export class ScrollSpy {
 				this.current = current;
 			};
 
-			const schedule = () => {
+			function schedule() {
 				if (frame === 0) {
 					frame = requestAnimationFrame(update);
 				}
-			};
+			}
 
 			update();
 
