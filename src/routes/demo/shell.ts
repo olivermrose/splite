@@ -31,6 +31,7 @@ function list(files: Files, folder: string) {
 		if (!path.startsWith(prefix)) {
 			continue;
 		}
+
 		const [name, ...rest] = path.slice(prefix.length).split("/");
 		names.add(rest.length > 0 ? `${name}/` : name);
 	}
@@ -64,16 +65,20 @@ export function run(input: string, shell: Shell): Output[] {
 		case "": {
 			return [];
 		}
+
 		case "help": {
 			return [{ kind: "out", text: HELP }];
 		}
+
 		case "clear": {
 			shell.clear();
 			return [];
 		}
+
 		case "echo": {
 			return [{ kind: "out", text: args.join(" ") }];
 		}
+
 		case "ls": {
 			const folder = normalizePath(args[0] ?? "").replace(/\/$/, "");
 
@@ -83,13 +88,14 @@ export function run(input: string, shell: Shell): Output[] {
 
 			return [{ kind: "out", text: list(files, folder).join("  ") }];
 		}
+
 		case "cat": {
 			const path = needFile(files, command, args[0]);
-
 			return typeof path === "string"
 				? [{ kind: "code", html: highlightSource(path, files.read(path)) }]
 				: [path];
 		}
+
 		case "open": {
 			const path = needFile(files, command, args[0]);
 
@@ -100,11 +106,11 @@ export function run(input: string, shell: Shell): Output[] {
 			shell.open(path);
 			return [];
 		}
+
 		case "touch": {
 			if (!args[0]) {
 				return [{ kind: "err", text: "touch: missing file name" }];
 			}
-
 			const path = normalizePath(args[0]);
 
 			if (!path || path.endsWith("/") || files.isFolder(path)) {
@@ -114,9 +120,9 @@ export function run(input: string, shell: Shell): Output[] {
 			if (!files.has(path)) {
 				files.write(path, "");
 			}
-
 			return [];
 		}
+
 		case "rm": {
 			const path = needFile(files, command, args[0]);
 
@@ -126,9 +132,9 @@ export function run(input: string, shell: Shell): Output[] {
 
 			files.remove(path);
 			shell.close(path);
-
 			return [];
 		}
+
 		default: {
 			return [
 				{

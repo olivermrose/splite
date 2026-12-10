@@ -31,8 +31,10 @@
 				{:else}
 					<span class="explorer-file" aria-hidden="true"></span>
 				{/if}
+
 				<span class="explorer-name">{item.label}</span>
 			</TreeItemLabel>
+
 			{#if item.children}
 				<TreeGroup>
 					{@render rows(item.children)}
@@ -45,7 +47,6 @@
 <div class="explorer">
 	<Tree
 		class="explorer-tree"
-		aria-label="Files"
 		{items}
 		value={current}
 		defaultExpanded={["docs", "notes"]}
@@ -56,6 +57,7 @@
 				details.cancel();
 			}
 		}}
+		aria-label="Files"
 	>
 		{@render rows(items)}
 	</Tree>

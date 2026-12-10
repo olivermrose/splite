@@ -90,6 +90,7 @@ export function isMarkdown(path: string) {
 
 export function highlightSource(path: string, text: string) {
 	const highlight = byExtension[extension(path)];
+
 	return highlight
 		? highlight(text)
 		: `<pre class="twinkleplop"><code>${escape(text)}</code></pre>`;

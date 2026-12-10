@@ -15,13 +15,18 @@
 
 	let { shell }: Props = $props();
 
-	let next = 0;
-	let command = $state("");
 	let history: string[] = [];
+	let next = 0;
 	let recall = 0;
+
+	let command = $state("");
 	let log = $state<HTMLElement>();
 	let lines = $state<Line[]>([
-		{ id: next++, kind: "out", text: "Type help to see the commands." },
+		{
+			id: next++,
+			kind: "out",
+			text: "Type help to see the commands.",
+		},
 	]);
 
 	async function submit(event: SubmitEvent) {
@@ -33,6 +38,7 @@
 		if (input.trim()) {
 			history.push(input);
 		}
+
 		recall = history.length;
 		lines.push({ id: next++, kind: "in", html: highlightCommand(input) });
 
@@ -50,7 +56,9 @@
 		if (!step || history.length === 0) {
 			return;
 		}
+
 		event.preventDefault();
+
 		recall = Math.min(Math.max(recall + step, 0), history.length);
 		command = history[recall] ?? "";
 	}
@@ -71,8 +79,10 @@
 			</div>
 		{/each}
 	</div>
+
 	<form class="terminal-form" onsubmit={submit}>
 		<span class="terminal-prompt" aria-hidden="true">$</span>
+
 		<Input
 			class="terminal-input"
 			aria-label="Command"

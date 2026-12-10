@@ -81,6 +81,7 @@
 					file.name,
 					file.size < 200_000 ? await file.text() : "File too large to show.",
 				);
+
 				return file.name;
 			}),
 		);
@@ -97,28 +98,30 @@
 <div class="demo">
 	<Toolbar class="demo-bar" aria-label="Workspace actions">
 		<ToolbarButton class="demo-button" onclick={newFile}>New file</ToolbarButton>
-		<ToolbarButton class="demo-button" onclick={() => controller.focusTab("terminal")}
-			>Go to terminal</ToolbarButton
-		>
+		<ToolbarButton class="demo-button" onclick={() => controller.focusTab("terminal")}>
+			Go to terminal
+		</ToolbarButton>
 		<ToolbarButton class="demo-button" onclick={reset}>Reset layout</ToolbarButton>
-		<span class="demo-tip"
-			>F6 cycles groups · Shift+F10 opens a tab's menu · drop files anywhere</span
-		>
+		<span class="demo-tip">
+			F6 cycles groups · Shift+F10 opens a tab's menu · drop files anywhere
+		</span>
 	</Toolbar>
+
 	<Workspace
 		class="demo-workspace"
-		aria-label="Editor workspace"
-		bind:layout
 		{controller}
+		acceptExternal={(data) => data.types.includes("Files")}
 		onLayoutChange={changed}
 		onExternalDrop={dropped}
-		acceptExternal={(data) => data.types.includes("Files")}
+		aria-label="Editor workspace"
+		bind:layout
 	>
 		{#snippet content(tab)}
 			{#if tab.kind === "explorer"}
 				<Explorer {files} {current} onopen={open} />
 			{:else if tab.kind === "file" && tab.path}
-				{@const path = tab.path}
+				{const path = $derived(tab.path)}
+
 				<Editor {files} {path} onfocus={() => (focused = path)} />
 			{:else if tab.kind === "preview"}
 				<Preview {files} path={current} onopen={open} />
@@ -126,6 +129,7 @@
 				<Terminal shell={{ files, open, close }} />
 			{/if}
 		{/snippet}
+
 		{#snippet empty()}
 			<p class="demo-empty">Every tab is closed. Drop a file here or choose Reset layout.</p>
 		{/snippet}
