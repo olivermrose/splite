@@ -6,6 +6,7 @@
 	import type { DockTab, WorkspaceLayout } from "./model/index.js";
 	import type {
 		ExternalDrop,
+		ToolbarContext,
 		WorkspaceChangeDetails,
 		WorkspaceClasses,
 		WorkspaceCommitDetails,
@@ -30,6 +31,8 @@
 		content: Snippet<[T]>;
 		tab?: Snippet<[T]>;
 		icon?: Snippet<[WorkspaceIcon]>;
+		toolbar?: Snippet<[ToolbarContext<T>, Snippet]>;
+		menu?: boolean;
 		empty?: Snippet;
 		onExternalDrop?: ExternalDrop<T>;
 		acceptExternal?: (data: DataTransfer) => boolean;
@@ -50,6 +53,8 @@
 		content,
 		tab,
 		icon,
+		toolbar,
+		menu = true,
 		empty,
 		onExternalDrop,
 		acceptExternal,
@@ -96,6 +101,8 @@
 		},
 		tab,
 		icon,
+		toolbar,
+		menu,
 		classes,
 	}));
 

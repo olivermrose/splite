@@ -26,6 +26,7 @@ import type {
 	PanelConstraints,
 	Pixels,
 	WorkspaceChangeReason,
+	ToolbarContext,
 	WorkspaceClasses,
 } from "./options.js";
 
@@ -206,6 +207,11 @@ export class DockContext<T extends DockTab> {
 		return this.options.tab as Snippet<[DockTab]> | undefined;
 	}
 
+	public get renderToolbar(): Snippet<[ToolbarContext, Snippet]> | undefined {
+		// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- gets layout tabs (T)
+		return this.options.toolbar as Snippet<[ToolbarContext, Snippet]> | undefined;
+	}
+
 	public change(
 		next: WorkspaceLayout<T>,
 		reason: WorkspaceChangeReason,
@@ -354,12 +360,19 @@ export class DockContext<T extends DockTab> {
 		}
 	}
 
+	/**
+	 * Opens the tab's menu, and returns whether there was one to open.
+	 */
 	public openMenu(tab: string, anchor: HTMLElement) {
 		const location = findTab(this.layout, tab);
+		const open = location && this.#menus.get(location.stack.id);
 
-		if (location) {
-			this.#menus.get(location.stack.id)?.(tab, anchor);
+		if (!open) {
+			return false;
 		}
+
+		open(tab, anchor);
+		return true;
 	}
 
 	public constraints(node: LayoutNode, group: number, siblings: number): PanelConstraints {
@@ -512,6 +525,7 @@ export class DockContext<T extends DockTab> {
 
 	public moveBy(tab: string, by: number, event?: Event) {
 		const location = findTab(this.layout, tab);
+		const focused = this.tabElement(tab)?.matches(":focus") || event?.type === "keydown";
 
 		if (!this.apply(moveTabBy(this.layout, tab, by), "move", event)) {
 			return false;
@@ -522,7 +536,10 @@ export class DockContext<T extends DockTab> {
 			announce(`${this.title(tab)}, tab ${index + 1} of ${location.stack.tabs.length}.`);
 		}
 
-		keepFocus(() => this.tabElement(tab));
+		if (focused) {
+			keepFocus(() => this.tabElement(tab));
+		}
+
 		return true;
 	}
 
@@ -880,8 +897,10 @@ export class DockContext<T extends DockTab> {
 		}
 
 		if (matchesShortcut(event, "shift+F10") || event.key === "ContextMenu") {
-			event.preventDefault();
-			this.openMenu(tab, el);
+			if (this.openMenu(tab, el)) {
+				event.preventDefault();
+			}
+
 			return;
 		}
 

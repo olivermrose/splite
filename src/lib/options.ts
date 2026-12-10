@@ -2,7 +2,14 @@ import type { ChangeSource } from "@ui-sdk/core";
 import type { Snippet } from "svelte";
 import type { ClassValue } from "svelte/elements";
 
-import type { DockTab, DropTarget, WorkspaceLayout } from "./model/index.js";
+import type {
+	Container,
+	DockTab,
+	DropTarget,
+	Orientation,
+	StackNode,
+	WorkspaceLayout,
+} from "./model/index.js";
 
 export type WorkspaceChangeReason =
 	| "activate"
@@ -81,7 +88,30 @@ export interface DockOptions<T extends DockTab> {
 	messages: WorkspaceMessages;
 	tab?: Snippet<[T]>;
 	icon?: Snippet<[WorkspaceIcon]>;
+	toolbar?: Snippet<[ToolbarContext<T>, Snippet]>;
+	menu: boolean;
 	classes?: WorkspaceClasses;
+}
+
+export interface ToolbarContext<T extends DockTab = DockTab> {
+	stack: StackNode;
+	container: Container;
+	label: string;
+	activeTab: T | undefined;
+	collapsed: boolean;
+	maximized: boolean;
+	axis: Orientation | undefined;
+	canDock: boolean;
+	canCollapse: boolean;
+	canMaximize: boolean;
+	canFloat: boolean;
+	canPopout: boolean;
+	dock: (event?: Event) => boolean;
+	toggleCollapsed: (event?: Event) => boolean;
+	toggleMaximized: (event?: Event) => boolean;
+	float: (event?: Event) => boolean;
+	popout: (event?: Event) => boolean;
+	openMenu: (anchor: HTMLElement) => void;
 }
 
 export type WorkspacePart =

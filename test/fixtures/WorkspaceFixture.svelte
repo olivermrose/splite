@@ -15,6 +15,7 @@
 		height?: number;
 		icons?: boolean;
 		classes?: WorkspaceClasses;
+		menu?: boolean;
 	}
 
 	let {
@@ -27,12 +28,14 @@
 		height = 600,
 		icons = true,
 		classes,
+		menu = true,
 	}: Props = $props();
 </script>
 
 <div data-testid="frame" style:width="{width}px" style:height="{height}px" style:display="flex">
 	<Workspace
 		{classes}
+		{menu}
 		{controller}
 		icon={icons ? icon : undefined}
 		{onExternalDrop}

@@ -3,6 +3,7 @@ export { createWorkspaceController, type WorkspaceController } from "./controlle
 export {
 	defaultMessages,
 	type ExternalDrop,
+	type ToolbarContext,
 	type WorkspaceChangeDetails,
 	type WorkspaceChangeReason,
 	type WorkspaceClasses,
@@ -12,3 +13,5 @@ export {
 	type WorkspacePart,
 } from "./options.js";
 export * from "./model/index.js";
+export { Toggle as ToolbarToggle } from "@ui-sdk/svelte/toggle";
+export { ToolbarButton } from "@ui-sdk/svelte/toolbar";

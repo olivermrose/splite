@@ -23,12 +23,23 @@ export function createWorkspaceController<T extends DockTab = DockTab>() {
 		getLayout: (): WorkspaceLayout<T> | undefined => dock?.layout,
 		add: (tab: T, target?: DropTarget) => run((d) => d.add(tab, target), false),
 		close: (tab: string) => run((d) => d.close(tab), false),
+		closeOthers: (tab: string) => run((d) => d.closeOthers(tab), false),
 		activate: (tab: string) => run((d) => d.activate(tab, undefined, "programmatic"), false),
 		move: (tab: string, target: DropTarget) => run((d) => d.move(tab, target), false),
+		moveBy: (tab: string, by: number) => run((d) => d.moveBy(tab, by), false),
 		moveStack: (stack: string, target: DropTarget) =>
 			run((d) => d.moveStack(stack, target), false),
 		float: (tab: string) => run((d) => d.float({ type: "tab", id: tab }), false),
+		floatStack: (stack: string) => run((d) => d.float({ type: "stack", id: stack }), false),
 		popout: (tab: string) => run((d) => d.popout({ type: "tab", id: tab }), false),
+		popoutStack: (stack: string) => run((d) => d.popout({ type: "stack", id: stack }), false),
+		canDetach: (source: { type: "tab" | "stack"; id: string }, how: "float" | "popout") =>
+			run(
+				(d) =>
+					(how === "float" ? d.options.floating : d.options.popouts) &&
+					d.canDetach(source, how),
+				false,
+			),
 		dock: (window: string, target?: DropTarget) => run((d) => d.dock(window, target), false),
 		toggleCollapsed: (stack: string) => run((d) => d.toggleCollapsed(stack), false),
 		toggleMaximized: (stack: string) => run((d) => d.toggleMaximized(stack), false),

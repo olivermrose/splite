@@ -329,7 +329,7 @@ body {
 	font: var(--dock-font);
 }
 
-[data-dock-menu] :is([data-slot="menu-item"], [data-slot="menu-sub-trigger"]) {
+[data-dock-menu] :is([data-slot="menu-item"], :not(button)[data-slot="menu-trigger"]) {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
@@ -339,7 +339,7 @@ body {
 	cursor: default;
 }
 
-[data-dock-menu] [data-slot="menu-sub-trigger"]::after {
+[data-dock-menu] :not(button)[data-slot="menu-trigger"]::after {
 	content: "\203A";
 	color: var(--dock-muted);
 }
