@@ -34,7 +34,9 @@
 	$effect(() => {
 		void lg.current;
 
-		untrack(() => (layout = defaultLayout()));
+		untrack(() => {
+			layout = defaultLayout();
+		});
 	});
 
 	function tab(id: string, title: string): DockTab {

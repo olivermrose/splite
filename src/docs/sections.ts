@@ -24,7 +24,7 @@ const PLACEHOLDER_HEADINGS: readonly TocHeading[] = [
 	{ depth: 2, id: "api-reference", text: "API Reference" },
 ];
 
-const modules = import.meta.glob<DocData>("../routes/docs/**/+page.svx", {
+const modules = import.meta.glob<DocData>("/**/docs/**/+page.svx", {
 	eager: true,
 	query: "?data",
 });
