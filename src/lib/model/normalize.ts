@@ -22,6 +22,12 @@ function normalizeStack(stack: StackNode, tabs: Record<string, DockTab>): StackN
 	};
 }
 
+/**
+ * Adjusts sizes so that there are `count` values and their sum is 100.
+ *
+ * A size that is missing, not finite, or not more than 0 gets the average of the valid sizes. If no
+ * size is valid, all the sizes are equal.
+ */
 export function normalizeSizes(sizes: number[], count: number): number[] {
 	const fitted = Array.from({ length: count }, (_, i) => {
 		const size = sizes[i];
@@ -94,6 +100,21 @@ function normalizeNode(node: LayoutNode, tabs: Record<string, DockTab>): LayoutN
 	};
 }
 
+/**
+ * Corrects a layout so that it obeys the rules that the workspace expects. This function:
+ *
+ * - Removes tab IDs that are duplicates, or that are not in `tabs`.
+ * - Sets `active` to the first tab of a group if `active` is not a tab in that group.
+ * - Removes groups and splits that have no tabs.
+ * - Replaces a split that has one child with that child.
+ * - Merges a split into its parent when the two have the same orientation.
+ * - Adjusts the sizes of each split so that their sum is 100.
+ * - Expands a group that cannot collapse, for example the root group.
+ * - Removes the data of each tab that no group contains.
+ * - Sets `maximized` to `null` if the group is not docked, or if the root is a group.
+ *
+ * A node that does not change keeps the same object, so you can compare nodes with `===`.
+ */
 export function normalize<T extends DockTab>(layout: WorkspaceLayout<T>): WorkspaceLayout<T> {
 	const root = layout.root ? normalizeNode(layout.root, layout.tabs) : null;
 	const rootStack =

@@ -7,6 +7,13 @@ import type {
 	WorkspaceLayout,
 } from "./types.js";
 
+/**
+ * Gets each node in a tree. A parent comes before its children (depth-first pre-order). Each result
+ * also gives the splits that contain the node, from the root down.
+ *
+ * @param node The root of the tree.
+ * @param ancestors The splits that contain `node`. Usually you do not set this value.
+ */
 export function* walk(
 	node: LayoutNode | null,
 	ancestors: SplitNode[] = [],
@@ -24,6 +31,10 @@ export function* walk(
 	}
 }
 
+/**
+ * Gets each group in a layout and its location. Docked groups come first, in tree order. Then come
+ * the groups in floating windows, and then the groups in browser windows.
+ */
 export function* stacks(layout: WorkspaceLayout): Generator<StackLocation> {
 	for (const { node, ancestors } of walk(layout.root)) {
 		if (node.type !== "stack") {
@@ -62,6 +73,10 @@ export function* stacks(layout: WorkspaceLayout): Generator<StackLocation> {
 	}
 }
 
+/**
+ * Finds the group with the ID `id`, in the docked layout or in a window. Returns `undefined` if no
+ * group has this ID.
+ */
 export function findStack(layout: WorkspaceLayout, id: string): StackLocation | undefined {
 	for (const location of stacks(layout)) {
 		if (location.stack.id === id) {
@@ -72,6 +87,9 @@ export function findStack(layout: WorkspaceLayout, id: string): StackLocation | 
 	return undefined;
 }
 
+/**
+ * Finds the group that contains the tab `tab`. Returns `undefined` if no group contains it.
+ */
 export function findTab(layout: WorkspaceLayout, tab: string): StackLocation | undefined {
 	for (const location of stacks(layout)) {
 		if (location.stack.tabs.includes(tab)) {
@@ -82,6 +100,10 @@ export function findTab(layout: WorkspaceLayout, tab: string): StackLocation | u
 	return undefined;
 }
 
+/**
+ * Finds the docked node with the ID `id`, and the split that contains it. Groups in windows are not
+ * in the docked tree, so this function does not find them. Use `findStack` for them.
+ */
 export function findNode(
 	layout: WorkspaceLayout,
 	id: string,
@@ -95,12 +117,20 @@ export function findNode(
 	return undefined;
 }
 
+/**
+ * Returns a string that identifies a container, for use as a map key.
+ */
 export function containerKey(container: Container) {
 	return container.type === "dock" ? "dock" : `${container.type}:${container.id}`;
 }
 
-// A tab whose key changes renders in a new element, so its content must be parked
-// before the old element goes away.
+/**
+ * Returns a key for each tab. The key identifies the element in which the tab renders.
+ *
+ * When the key of a tab changes, the tab renders in a new element. The workspace must move the tab
+ * content out of the old element before Svelte removes that element. If it does not, the content
+ * loses its state.
+ */
 export function tabLocations(layout: WorkspaceLayout) {
 	const keys = new Map<string, string>();
 
@@ -120,6 +150,10 @@ export function tabLocations(layout: WorkspaceLayout) {
 	return keys;
 }
 
+/**
+ * Returns the IDs of all nodes, groups, and windows in a layout. The result does not include tab
+ * IDs.
+ */
 export function allIds(layout: WorkspaceLayout) {
 	const ids = new Set<string>();
 
@@ -135,6 +169,10 @@ export function allIds(layout: WorkspaceLayout) {
 	return ids;
 }
 
+/**
+ * Returns a function that makes IDs that the layout does not use. Each ID has the form `prefix-n`.
+ * The function records each ID that it makes, so it does not make the same ID two times.
+ */
 export function createIds(layout: WorkspaceLayout) {
 	const taken = allIds(layout);
 
@@ -152,6 +190,10 @@ export function createIds(layout: WorkspaceLayout) {
 	};
 }
 
+/**
+ * Returns the groups in the docked tree, in tree order. The result does not include groups in
+ * windows.
+ */
 export function dockedStacks(layout: WorkspaceLayout): StackNode[] {
 	const result: StackNode[] = [];
 

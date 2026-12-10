@@ -13,10 +13,35 @@ import type {
 import { normalize } from "./normalize.js";
 import { createIds } from "./tree.js";
 
-export function stack(
-	tabs: string[],
-	options: { id?: string; active?: string; title?: string; collapsed?: boolean } = {},
-): StackNode {
+export interface StackOptions {
+	/**
+	 * The ID of the group.
+	 */
+	id?: string;
+
+	/**
+	 * The tab that the group shows. The default is the first tab.
+	 */
+	active?: string;
+
+	/**
+	 * The label of the group.
+	 */
+	title?: string;
+
+	/**
+	 * Set to `true` to show only the header of the group.
+	 */
+	collapsed?: boolean;
+}
+
+/**
+ * Makes a group for `createLayout`. If you do not give an ID, `createLayout` makes one.
+ *
+ * @param tabs The IDs of the tabs in the group, in display order.
+ * @param options The options for the group.
+ */
+export function stack(tabs: string[], options: StackOptions = {}): StackNode {
 	return {
 		type: "stack",
 		id: options.id ?? "",
@@ -27,6 +52,15 @@ export function stack(
 	};
 }
 
+/**
+ * Makes a split for `createLayout`. If you do not give an ID, `createLayout` makes one.
+ *
+ * @param orientation The direction of the children.
+ * @param children The child nodes, in display order.
+ * @param sizes The size of each child as a percentage. The default gives all children the same
+ *   size. `createLayout` adjusts the sizes so that their sum is 100.
+ * @param id The ID of the split.
+ */
 export function split(
 	orientation: Orientation,
 	children: LayoutNode[],
@@ -42,14 +76,50 @@ export function split(
 	};
 }
 
+/**
+ * A simple description of a layout, for `createLayout`.
+ */
 export interface LayoutInit<T extends DockTab> {
+	/**
+	 * The data of each tab. `createLayout` removes tabs that no group contains.
+	 */
 	tabs: T[];
+
+	/**
+	 * The docked layout tree. Make it with `stack` and `split`.
+	 */
 	root?: LayoutNode | null;
+
+	/**
+	 * The floating windows, from bottom to top. `rect` is relative to the workspace element.
+	 */
 	floating?: { stack: StackNode; rect: Rect; id?: string }[];
+
+	/**
+	 * The groups in separate browser windows. `rect` is in screen pixels.
+	 */
 	popouts?: { stack: StackNode; rect?: Rect; id?: string }[];
+
+	/**
+	 * The ID of the docked group that fills the workspace.
+	 */
 	maximized?: string | null;
 }
 
+/**
+ * Makes a valid layout from a simple description. Use it to make the `defaultLayout` of a
+ * workspace.
+ *
+ * This function gives an ID to each node and window that has no ID. Then it calls `normalize`.
+ *
+ * @example
+ * 	```ts
+ * 	const layout = createLayout({
+ * 		tabs: [files, editor, terminal],
+ * 		root: split("horizontal", [stack(["files"]), stack(["editor", "terminal"])], [25, 75]),
+ * 	});
+ * 	```;
+ */
 export function createLayout<T extends DockTab>(init: LayoutInit<T>): WorkspaceLayout<T> {
 	const draft: WorkspaceLayout<T> = {
 		root: init.root ?? null,

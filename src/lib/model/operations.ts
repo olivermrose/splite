@@ -249,6 +249,13 @@ function placeStack<T extends DockTab>(
 	}
 }
 
+/**
+ * Moves a tab to `target`. The tab becomes the active tab at its new location.
+ *
+ * If the tab is the only tab in its group and `target` is not a group, this function moves the full
+ * group with `moveStack`. The group then keeps its ID. Returns `layout` if no group contains the
+ * tab.
+ */
 export function moveTab<T extends DockTab>(
 	layout: WorkspaceLayout<T>,
 	tab: string,
@@ -304,6 +311,14 @@ export function moveTab<T extends DockTab>(
 	return normalize(placeStack(detachTab(raised, tab), moving, target, ids));
 }
 
+/**
+ * Moves a group, with all its tabs, to `target`. If `target` is a group, the tabs go into that
+ * group and the moved group stops. If the group is in a floating window and `target` is `float`,
+ * this function only moves the window to `target.rect`.
+ *
+ * Returns `layout` if no group has the ID `id`, if `target` is the group itself, or if the group is
+ * already in a browser window and `target` is `popout`.
+ */
 export function moveStack<T extends DockTab>(
 	layout: WorkspaceLayout<T>,
 	id: string,
@@ -337,6 +352,15 @@ export function moveStack<T extends DockTab>(
 	return normalize(placeStack(detachStack(raised, id), from.stack, target, ids));
 }
 
+/**
+ * Adds a tab at `target`, and adds the tab data to `layout.tabs`.
+ *
+ * If `target` is not set, the tab goes into the maximized group, or else into the first docked
+ * group. If no group is docked, the tab gets a new root group.
+ *
+ * If a group already contains the tab, this function replaces the tab data. Then it moves the tab
+ * to `target`, or makes the tab active if `target` is not set.
+ */
 export function addTab<T extends DockTab>(
 	layout: WorkspaceLayout<T>,
 	tab: T,
@@ -396,6 +420,12 @@ function firstStack(layout: WorkspaceLayout) {
 	return node ? findStack(layout, node.id) : undefined;
 }
 
+/**
+ * Removes a tab from its group, and removes the tab data from `layout.tabs`. If the tab was active,
+ * the next tab becomes active, or else the previous tab.
+ *
+ * This function does not read `closable`. The caller must do that check.
+ */
 export function closeTab<T extends DockTab>(
 	layout: WorkspaceLayout<T>,
 	tab: string,
@@ -412,6 +442,10 @@ export function closeTab<T extends DockTab>(
 	return normalize({ ...detached, tabs });
 }
 
+/**
+ * Makes a tab the active tab of its group. If the group is in a floating window, the window also
+ * moves to the top. Returns `layout` if no group contains the tab.
+ */
 export function activateTab<T extends DockTab>(
 	layout: WorkspaceLayout<T>,
 	tab: string,
@@ -430,6 +464,10 @@ export function activateTab<T extends DockTab>(
 	return raiseStack(next, location.stack.id);
 }
 
+/**
+ * Moves the floating window that contains a group to the top. Returns `layout` if the group is not
+ * in a floating window.
+ */
 export function raiseStack<T extends DockTab>(
 	layout: WorkspaceLayout<T>,
 	id: string,
@@ -443,6 +481,10 @@ export function raiseStack<T extends DockTab>(
 	return raiseWindow(layout, location.container.id);
 }
 
+/**
+ * Moves a floating window to the top. The window becomes the last item in `layout.floating`.
+ * Returns `layout` if the window is already on top, or if no floating window has the ID `id`.
+ */
 export function raiseWindow<T extends DockTab>(
 	layout: WorkspaceLayout<T>,
 	id: string,
@@ -461,6 +503,13 @@ export function raiseWindow<T extends DockTab>(
 	return { ...layout, floating };
 }
 
+/**
+ * Sets the sizes of the children of a split. This function does not adjust the values, so give
+ * percentages with a sum of 100.
+ *
+ * The split does not change if no split has the ID `split`, or if the number of sizes is not the
+ * same as the number of children.
+ */
 export function setSizes<T extends DockTab>(
 	layout: WorkspaceLayout<T>,
 	split: string,
@@ -482,6 +531,13 @@ export function setSizes<T extends DockTab>(
 	};
 }
 
+/**
+ * Sets whether a docked group shows only its header. Only a group in a split can collapse. Returns
+ * `layout` for other groups.
+ *
+ * This function changes only the layout data, not the panel sizes. To collapse a group in a
+ * workspace, use `WorkspaceController.toggleCollapsed`.
+ */
 export function setCollapsed<T extends DockTab>(
 	layout: WorkspaceLayout<T>,
 	id: string,
@@ -500,6 +556,10 @@ export function setCollapsed<T extends DockTab>(
 	return updateStack(layout, id, (stack) => ({ ...stack, collapsed }));
 }
 
+/**
+ * Makes a docked group fill the workspace. Set `id` to `null` to show all the groups again. Only a
+ * group in a split can fill the workspace. Returns `layout` for other groups.
+ */
 export function setMaximized<T extends DockTab>(
 	layout: WorkspaceLayout<T>,
 	id: string | null,
@@ -521,6 +581,10 @@ export function setMaximized<T extends DockTab>(
 	return { ...layout, maximized: id };
 }
 
+/**
+ * Sets the position and the size of a floating window or a browser window. For a floating window,
+ * `rect` is relative to the workspace element. For a browser window, `rect` is in screen pixels.
+ */
 export function setWindowRect<T extends DockTab>(
 	layout: WorkspaceLayout<T>,
 	id: string,
@@ -537,6 +601,14 @@ export function setWindowRect<T extends DockTab>(
 	return { ...layout, floating, popouts };
 }
 
+/**
+ * Moves the group in a floating window or a browser window back into the docked layout. `id` is the
+ * window ID, not the group ID.
+ *
+ * If `target` is not set, the group goes to the right of the root node and gets 30% of the width.
+ * If no group is docked, the group becomes the root group. Returns `layout` if no window has the ID
+ * `id`.
+ */
 export function dockWindow<T extends DockTab>(
 	layout: WorkspaceLayout<T>,
 	id: string,
@@ -567,6 +639,10 @@ export function dockWindow<T extends DockTab>(
 	);
 }
 
+/**
+ * Moves a tab `by` positions in its group. A negative value moves the tab to the start. The tab
+ * stops at the first or the last position.
+ */
 export function moveTabBy<T extends DockTab>(
 	layout: WorkspaceLayout<T>,
 	tab: string,
