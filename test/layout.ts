@@ -1,14 +1,18 @@
-import { createLayout, split, stack } from '#lib';
-import type { DockTab } from '#lib';
+import type { DockTab } from "#lib";
 
-export const tab = (id: string, extra: Partial<DockTab> = {}): DockTab => ({
-	id,
-	title: id[0].toUpperCase() + id.slice(1),
-	...extra,
-});
+import { createLayout, split, stack } from "#lib";
+
+export function tab(id: string, extra: Partial<DockTab> = {}): DockTab {
+	return {
+		id,
+		title: id[0].toUpperCase() + id.slice(1),
+		...extra,
+	};
+}
 
 export function ide(extra: Record<string, Partial<DockTab>> = {}) {
 	const ids = ["files", "search", "main", "readme", "terminal", "problems"];
+
 	return createLayout({
 		tabs: ids.map((id) => tab(id, extra[id])),
 		root: split(

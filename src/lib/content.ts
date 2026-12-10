@@ -26,10 +26,6 @@ function moveInto(parent: Element, node: Element) {
 // Content renders once, outside the panels, and its element moves into whichever panel
 // shows it, so panels can come and go without remounting it.
 export class ContentHost {
-	#nodes = new Map<string, HTMLElement>();
-	#slots = new Map<string, HTMLElement>();
-	#parking: HTMLElement | null = null;
-
 	public parking = (el: HTMLElement) => {
 		this.#parking = el;
 
@@ -68,6 +64,10 @@ export class ContentHost {
 			this.park(id);
 		};
 	};
+
+	#nodes = new Map<string, HTMLElement>();
+	#slots = new Map<string, HTMLElement>();
+	#parking: HTMLElement | null = null;
 
 	public park(id: string) {
 		const node = this.#nodes.get(id);

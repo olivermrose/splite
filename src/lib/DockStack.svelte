@@ -16,9 +16,10 @@
 	import { Toolbar, ToolbarButton } from "@ui-sdk/svelte/toolbar";
 	import type { Snippet } from "svelte";
 
+	import type { Container, Orientation, StackNode } from "./model/index.js";
+
 	import { getDock } from "./dock.svelte.js";
-	import { findTab, stacks } from './model/index.js';
-import type { Container, Orientation, StackNode } from './model/index.js';
+	import { findTab, stacks } from "./model/index.js";
 
 	interface Props {
 		stack: StackNode;
@@ -48,7 +49,7 @@ import type { Container, Orientation, StackNode } from './model/index.js';
 	const label = $derived(dock.stackLabel(stack.id));
 	const docked = $derived(container.type === "dock");
 	const canMaximize = $derived(docked && (maximized || dock.layout.root?.type === "split"));
-	const panels = $derived([...stack.tabs].sort());
+	const panels = $derived(stack.tabs.toSorted());
 	const others = $derived(
 		[...stacks(dock.layout)].filter(
 			(location) =>
@@ -131,6 +132,10 @@ import type { Container, Orientation, StackNode } from './model/index.js';
 			: stack.active;
 	}
 
+	function focus(id: string) {
+		return keepFocus(() => dock.tabElement(id));
+	}
+
 	function action(value: string) {
 		const tab = menuTab();
 
@@ -141,14 +146,12 @@ import type { Container, Orientation, StackNode } from './model/index.js';
 		const event = undefined;
 		const index = stack.tabs.indexOf(tab);
 
-		const focus = () => keepFocus(() => dock.tabElement(tab));
-
 		if (value === "close") {
 			return dock.close(tab);
 		}
 
 		if (value === "close-others") {
-			return (dock.closeOthers(tab), focus());
+			return (dock.closeOthers(tab), focus(tab));
 		}
 
 		if (value === "move-left") {
@@ -234,11 +237,11 @@ import type { Container, Orientation, StackNode } from './model/index.js';
 		}
 
 		if (value === "collapse") {
-			return (dock.toggleCollapsed(stack.id), focus());
+			return (dock.toggleCollapsed(stack.id), focus(tab));
 		}
 
 		if (value === "maximize") {
-			return (dock.toggleMaximized(stack.id), focus());
+			return (dock.toggleMaximized(stack.id), focus(tab));
 		}
 
 		if (value === "float-group") {
@@ -250,7 +253,7 @@ import type { Container, Orientation, StackNode } from './model/index.js';
 		}
 
 		if (value === "dock" && container.type !== "dock") {
-			return (dock.dock(container.id), focus());
+			return (dock.dock(container.id), focus(tab));
 		}
 	}
 </script>

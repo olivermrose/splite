@@ -19,6 +19,7 @@ import type {
 	DropTarget,
 	LayoutNode,
 	Rect,
+	Side,
 	StackNode,
 	WorkspaceLayout,
 } from "./model/index.js";
@@ -151,6 +152,12 @@ export interface PanelConstraints {
 
 const MAIN = "main";
 const EDGE_REACH = 24;
+const SIDE_WORDS: Record<Side, string> = {
+	left: "beside",
+	right: "beside",
+	top: "above",
+	bottom: "below",
+};
 
 function clientOrigin(view: Window) {
 	const border = Math.max(0, (view.outerWidth - view.innerWidth) / 2);
@@ -176,6 +183,10 @@ function isEditable(target: EventTarget | null) {
 	return Boolean(
 		el?.closest?.("input, textarea, select, [contenteditable]:not([contenteditable='false'])"),
 	);
+}
+
+function isInside(w: Window, px: number, py: number) {
+	return px >= 0 && py >= 0 && px <= w.innerWidth && py <= w.innerHeight;
 }
 
 export class DockDrag<T extends DockTab> {
@@ -276,11 +287,7 @@ export class DockDrag<T extends DockTab> {
 	}
 
 	public hitTest(source: DragSource, view: Window, x: number, y: number): DropHint | null {
-		function inside(w: Window, px: number, py: number) {
-			return px >= 0 && py >= 0 && px <= w.innerWidth && py <= w.innerHeight;
-		}
-
-		if (inside(view, x, y)) {
+		if (isInside(view, x, y)) {
 			return this.#hitIn(source, view, x, y);
 		}
 
@@ -295,7 +302,7 @@ export class DockDrag<T extends DockTab> {
 			const px = screen.x - at.x;
 			const py = screen.y - at.y;
 
-			if (inside(other, px, py)) {
+			if (isInside(other, px, py)) {
 				return this.#hitIn(source, other, px, py);
 			}
 		}
@@ -389,15 +396,14 @@ export class DockDrag<T extends DockTab> {
 			const rtl = isRTL(bar);
 			const index = insertIndex(tabs, x, rtl);
 			const barRect = domRect(bar);
-			const edge = tabs[index]
-				? rtl
-					? tabs[index].right
-					: tabs[index].left
-				: tabs.at(-1)
-					? rtl
-						? tabs.at(-1)!.left
-						: tabs.at(-1)!.right
-					: barRect.x;
+			const last = tabs.at(-1);
+			let edge = barRect.x;
+
+			if (tabs[index]) {
+				edge = rtl ? tabs[index].right : tabs[index].left;
+			} else if (last) {
+				edge = rtl ? last.left : last.right;
+			}
 
 			return hint(
 				{ type: "stack", stack, index },
@@ -505,13 +511,8 @@ export class DockContext<T extends DockTab> {
 	public readonly id: string;
 	public readonly content = new ContentHost();
 	public readonly drag: DockDrag<T>;
-	public root = $state<HTMLElement | null>(null);
 
-	#options: () => DockOptions<T>;
-	#splits = new Map<string, ResizableController>();
-	#stacks = new Map<string, HTMLElement>();
-	#menus = new Map<string, (tab: string, anchor: HTMLElement) => void>();
-	#views = new Map<string, Window>();
+	public root = $state<HTMLElement | null>(null);
 
 	public labels = $derived.by(() => {
 		const labels = new Map<string, string>();
@@ -524,6 +525,105 @@ export class DockContext<T extends DockTab> {
 
 		return labels;
 	});
+
+	public stackElement = (id: string) => (el: HTMLElement) => {
+		this.#stacks.set(id, el);
+		return () => {
+			if (this.#stacks.get(id) === el) {
+				this.#stacks.delete(id);
+			}
+		};
+	};
+
+	public keydown = (event: KeyboardEvent) => {
+		if (event.defaultPrevented) {
+			return;
+		}
+
+		const target = event.target as Element | null;
+
+		if (matchesShortcut(event, "F6") || matchesShortcut(event, "shift+F6")) {
+			if (this.cycle(event.shiftKey ? -1 : 1, target)) {
+				event.preventDefault();
+			}
+
+			return;
+		}
+
+		const directions: [string, readonly [number, number]][] = [
+			["ArrowLeft", [-1, 0]],
+			["ArrowRight", [1, 0]],
+			["ArrowUp", [0, -1]],
+			["ArrowDown", [0, 1]],
+		];
+
+		for (const [key, direction] of directions) {
+			if (target && matchesShortcut(event, `mod+alt+${key}`)) {
+				const rtl = isRTL(target) && direction[1] === 0;
+
+				if (this.focusDirection(target, rtl ? [-direction[0], 0] : direction)) {
+					event.preventDefault();
+				}
+				return;
+			}
+		}
+	};
+
+	public dragover = (event: DragEvent) => {
+		if (!this.accepts(event)) {
+			return;
+		}
+		event.preventDefault();
+		event.dataTransfer!.dropEffect = "copy";
+		this.#external = this.drag.external(event);
+		this.drag.hint = this.#external;
+	};
+
+	public dragleave = (event: DragEvent) => {
+		const related = event.relatedTarget as Node | null;
+
+		if (related && (event.currentTarget as Node).contains(related)) {
+			return;
+		}
+
+		if (this.drag.hint === this.#external) {
+			this.drag.hint = null;
+		}
+		this.#external = null;
+	};
+
+	public dropExternal = (event: DragEvent) => {
+		if (!this.accepts(event)) {
+			return;
+		}
+
+		event.preventDefault();
+
+		const hint = this.drag.external(event);
+		this.drag.hint = null;
+		this.#external = null;
+
+		const created = this.options.onExternalDrop!(event.dataTransfer!, hint?.target ?? null);
+
+		if (created instanceof Promise) {
+			void created.then((tabs) => this.#addDropped(tabs, hint?.target, event));
+		} else {
+			this.#addDropped(created, hint?.target, event);
+		}
+	};
+
+	#options: () => DockOptions<T>;
+
+	#splits = new Map<string, ResizableController>();
+	#stacks = new Map<string, HTMLElement>();
+	#menus = new Map<string, (tab: string, anchor: HTMLElement) => void>();
+	#views = new Map<string, Window>();
+
+	#collapsing = false;
+	#collapsedSizes = false;
+	#expandedSizes = new Map<string, number>();
+
+	#external: DropHint | null = null;
 
 	public constructor(id: string, options: () => DockOptions<T>) {
 		this.id = id;
@@ -666,15 +766,6 @@ export class DockContext<T extends DockTab> {
 		};
 	}
 
-	public stackElement = (id: string) => (el: HTMLElement) => {
-		this.#stacks.set(id, el);
-		return () => {
-			if (this.#stacks.get(id) === el) {
-				this.#stacks.delete(id);
-			}
-		};
-	};
-
 	public registerMenu(stack: string, open: (tab: string, anchor: HTMLElement) => void) {
 		this.#menus.set(stack, open);
 		return () => {
@@ -749,15 +840,17 @@ export class DockContext<T extends DockTab> {
 	}
 
 	public sourceSize(source: DragSource) {
-		const stack =
-			source.type === "tab"
-				? findTab(this.layout, source.id)?.stack.id
-				: source.type === "stack"
-					? source.id
-					: undefined;
+		let stack: string | undefined;
+
+		if (source.type === "tab") {
+			stack = findTab(this.layout, source.id)?.stack.id;
+		} else if (source.type === "stack") {
+			stack = source.id;
+		}
 
 		const el = stack ? this.#stacks.get(stack) : undefined;
 		const box = el?.getBoundingClientRect();
+
 		return {
 			width: Math.round(Math.min(Math.max(box?.width ?? 360, 240), 640)),
 			height: Math.round(Math.min(Math.max(box?.height ?? 260, 160), 480)),
@@ -765,14 +858,16 @@ export class DockContext<T extends DockTab> {
 	}
 
 	public canDetach(source: DragSource, how: "float" | "popout") {
-		const ids =
-			source.type === "tab"
-				? [source.id]
-				: source.type === "stack"
-					? (findStack(this.layout, source.id)?.stack.tabs ?? [])
-					: [];
+		let ids: string[] = [];
+
+		if (source.type === "tab") {
+			ids = [source.id];
+		} else if (source.type === "stack") {
+			ids = findStack(this.layout, source.id)?.stack.tabs ?? [];
+		}
 
 		const flag = how === "float" ? "floatable" : "popoutable";
+
 		return ids.length > 0 && ids.every((id) => this.tab(id)?.[flag] !== false);
 	}
 
@@ -782,22 +877,6 @@ export class DockContext<T extends DockTab> {
 		} else if (source.type === "stack") {
 			this.moveStack(source.id, target, event);
 		}
-	}
-
-	#where(target: DropTarget) {
-		if (target.type === "stack") {
-			return this.stackLabel(target.stack);
-		}
-
-		if (target.type === "split") {
-			return `a new group ${target.side === "left" || target.side === "right" ? "beside" : target.side === "top" ? "above" : "below"} ${findStack(this.layout, target.node) ? this.stackLabel(target.node) : "the workspace"}`;
-		}
-
-		return target.type === "float" ? "a floating window" : "a new window";
-	}
-
-	#reasonFor(target: DropTarget): WorkspaceChangeReason {
-		return target.type === "float" ? "float" : target.type === "popout" ? "popout" : "move";
 	}
 
 	public activate(tab: string, event?: Event, source?: ChangeSource) {
@@ -850,6 +929,7 @@ export class DockContext<T extends DockTab> {
 				next = closeTab(next, other);
 			}
 		}
+
 		return this.apply(next, "close", event);
 	}
 
@@ -861,11 +941,13 @@ export class DockContext<T extends DockTab> {
 		if (!this.apply(moveTab(this.layout, tab, target), this.#reasonFor(target), event)) {
 			return false;
 		}
+
 		announce(this.options.messages.moved(this.title(tab), where));
 
 		if (focused && target.type !== "popout") {
 			keepFocus(() => this.tabElement(tab));
 		}
+
 		return true;
 	}
 
@@ -880,6 +962,7 @@ export class DockContext<T extends DockTab> {
 			const index = findTab(this.layout, tab)!.stack.tabs.indexOf(tab);
 			announce(`${this.title(tab)}, tab ${index + 1} of ${location.stack.tabs.length}.`);
 		}
+
 		keepFocus(() => this.tabElement(tab));
 		return true;
 	}
@@ -890,11 +973,13 @@ export class DockContext<T extends DockTab> {
 		if (!location) {
 			return false;
 		}
+
 		const where = this.#where(target);
 
 		if (!this.apply(moveStack(this.layout, id, target), this.#reasonFor(target), event)) {
 			return false;
 		}
+
 		announce(this.options.messages.moved(this.stackLabel(id), where));
 		return true;
 	}
@@ -902,9 +987,12 @@ export class DockContext<T extends DockTab> {
 	public defaultFloatRect(source: DragSource): Rect {
 		const size = this.sourceSize(source);
 		const box = this.root?.getBoundingClientRect();
+
 		const width = box?.width ?? 800;
 		const height = box?.height ?? 600;
+
 		const offset = (this.layout.floating.length % 6) * 24;
+
 		return {
 			x: Math.max(0, Math.round((width - size.width) / 2) + offset),
 			y: Math.max(0, Math.round((height - size.height) / 2) + offset),
@@ -919,7 +1007,9 @@ export class DockContext<T extends DockTab> {
 		if (!view) {
 			return { x: 0, y: 0, ...size };
 		}
+
 		const origin = clientOrigin(view);
+
 		return {
 			x: Math.round(origin.x + (view.innerWidth - size.width) / 2),
 			y: Math.round(origin.y + (view.innerHeight - size.height) / 2),
@@ -931,7 +1021,12 @@ export class DockContext<T extends DockTab> {
 		if (!this.options.floating || !this.canDetach(source, "float")) {
 			return false;
 		}
-		const target: DropTarget = { type: "float", rect: this.defaultFloatRect(source) };
+
+		const target: DropTarget = {
+			type: "float",
+			rect: this.defaultFloatRect(source),
+		};
+
 		const moved =
 			source.type === "tab"
 				? this.move(source.id, target, event, { focus: false })
@@ -940,7 +1035,9 @@ export class DockContext<T extends DockTab> {
 		if (moved) {
 			const title =
 				source.type === "tab" ? this.title(source.id) : this.stackLabel(source.id);
+
 			announce(this.options.messages.floated(title));
+
 			const tab =
 				source.type === "tab" ? source.id : findStack(this.layout, source.id)?.stack.active;
 
@@ -948,6 +1045,7 @@ export class DockContext<T extends DockTab> {
 				keepFocus(() => this.tabElement(tab));
 			}
 		}
+
 		return moved;
 	}
 
@@ -955,7 +1053,12 @@ export class DockContext<T extends DockTab> {
 		if (!this.options.popouts || !this.canDetach(source, "popout")) {
 			return false;
 		}
-		const target: DropTarget = { type: "popout", rect: this.popoutRect(source) };
+
+		const target: DropTarget = {
+			type: "popout",
+			rect: this.popoutRect(source),
+		};
+
 		const moved =
 			source.type === "tab"
 				? this.move(source.id, target, event, { focus: false })
@@ -966,6 +1069,7 @@ export class DockContext<T extends DockTab> {
 				source.type === "tab" ? this.title(source.id) : this.stackLabel(source.id);
 			announce(this.options.messages.poppedOut(title));
 		}
+
 		return moved;
 	}
 
@@ -975,12 +1079,14 @@ export class DockContext<T extends DockTab> {
 		if (!window) {
 			return;
 		}
+
 		const next = this.options.floating
 			? moveStack(this.layout, window.stack.id, {
 					type: "float",
 					rect: this.defaultFloatRect({ type: "stack", id: window.stack.id }),
 				})
 			: dockWindow(this.layout, id);
+
 		this.apply(next, this.options.floating ? "float" : "dock", undefined, "programmatic");
 	}
 
@@ -990,17 +1096,20 @@ export class DockContext<T extends DockTab> {
 		if (!window) {
 			return false;
 		}
+
 		const label = this.stackLabel(window.stack.id);
 
 		if (!this.apply(dockWindow(this.layout, id, target), "dock", event)) {
 			return false;
 		}
+
 		announce(this.options.messages.docked(label));
 		const tab = window.stack.active;
 
 		if (tab && event?.type !== "pagehide") {
 			keepFocus(() => this.tabElement(tab));
 		}
+
 		return true;
 	}
 
@@ -1035,11 +1144,14 @@ export class DockContext<T extends DockTab> {
 				});
 			}
 		}
-		return this.apply(
-			next,
-			reason === "imperative" ? "imperative" : resized ? "resize" : "move",
-			event,
-		);
+
+		let change: WorkspaceChangeReason = resized ? "resize" : "move";
+
+		if (reason === "imperative") {
+			change = "imperative";
+		}
+
+		return this.apply(next, change, event);
 	}
 
 	public setPopoutRect(id: string, rect: Rect) {
@@ -1055,11 +1167,9 @@ export class DockContext<T extends DockTab> {
 		) {
 			return;
 		}
+
 		this.change(setWindowRect(this.layout, id, rect), "imperative", undefined, "programmatic");
 	}
-
-	#collapsing = false;
-	#collapsedSizes = false;
 
 	public setSizes(split: string, sizes: number[]) {
 		const changed = this.change(
@@ -1070,6 +1180,7 @@ export class DockContext<T extends DockTab> {
 		if (this.#collapsing && changed) {
 			this.#collapsedSizes = true;
 		}
+
 		return changed;
 	}
 
@@ -1089,10 +1200,9 @@ export class DockContext<T extends DockTab> {
 		if (next !== this.layout) {
 			this.change(next, "collapse", undefined, source);
 		}
+
 		this.commit(reason, undefined, source);
 	}
-
-	#expandedSizes = new Map<string, number>();
 
 	public toggleCollapsed(id: string, event?: Event) {
 		const location = findStack(this.layout, id);
@@ -1100,16 +1210,20 @@ export class DockContext<T extends DockTab> {
 		if (!location?.parent) {
 			return false;
 		}
+
 		const controller = this.#splits.get(location.parent.id);
 
 		if (!controller) {
 			return false;
 		}
+
 		const panel = this.panelId(id);
 		const collapse = !controller.isCollapsed(panel);
 		const sizes = controller.getLayout();
+
 		this.#collapsing = true;
 		this.#collapsedSizes = false;
+
 		try {
 			let done: boolean;
 
@@ -1125,13 +1239,16 @@ export class DockContext<T extends DockTab> {
 								event,
 							});
 			}
-			// Controlled sizes reach the controller on the next render, so it can report false for a change it made.
+
+			// Controlled sizes reach the controller on the next render, so it can report false for
+			// a change it made.
 			done ||= this.#collapsedSizes;
 
 			if (done) {
 				this.change(setCollapsed(this.layout, id, collapse), "collapse", event);
 				this.commit("collapse", event);
 			}
+
 			return done;
 		} finally {
 			this.#collapsing = false;
@@ -1156,9 +1273,11 @@ export class DockContext<T extends DockTab> {
 		if (ids.length === 0) {
 			return false;
 		}
+
 		const current = ids.findIndex((id) => this.#stacks.get(id)?.contains(from));
 		const next = ids[(current + by + ids.length) % ids.length];
 		this.focusStack(next);
+
 		return true;
 	}
 
@@ -1169,48 +1288,20 @@ export class DockContext<T extends DockTab> {
 		if (!own) {
 			return false;
 		}
+
 		const candidates = [...this.#stacks]
 			.filter(([id, el]) => id !== own[0] && el.ownerDocument === doc && el.isConnected)
 			.map(([key, el]) => ({ key, rect: el.getBoundingClientRect() }));
+
 		const target = nearestInDirection(own[1].getBoundingClientRect(), candidates, direction);
 
 		if (!target) {
 			return false;
 		}
+
 		this.focusStack(target);
 		return true;
 	}
-
-	public keydown = (event: KeyboardEvent) => {
-		if (event.defaultPrevented) {
-			return;
-		}
-		const target = event.target as Element | null;
-
-		if (matchesShortcut(event, "F6") || matchesShortcut(event, "shift+F6")) {
-			if (this.cycle(event.shiftKey ? -1 : 1, target)) {
-				event.preventDefault();
-			}
-			return;
-		}
-		const directions: [string, readonly [number, number]][] = [
-			["ArrowLeft", [-1, 0]],
-			["ArrowRight", [1, 0]],
-			["ArrowUp", [0, -1]],
-			["ArrowDown", [0, 1]],
-		];
-
-		for (const [key, direction] of directions) {
-			if (target && matchesShortcut(event, `mod+alt+${key}`)) {
-				const rtl = isRTL(target) && direction[1] === 0;
-
-				if (this.focusDirection(target, rtl ? [-direction[0], 0] : direction)) {
-					event.preventDefault();
-				}
-				return;
-			}
-		}
-	};
 
 	public tabKeydown(tab: string, event: KeyboardEvent) {
 		const el = event.currentTarget as HTMLElement;
@@ -1233,6 +1324,7 @@ export class DockContext<T extends DockTab> {
 			this.openMenu(tab, el);
 			return;
 		}
+
 		const rtl = isRTL(el);
 
 		if (matchesShortcut(event, "alt+shift+ArrowLeft")) {
@@ -1244,8 +1336,6 @@ export class DockContext<T extends DockTab> {
 		}
 	}
 
-	#external: DropHint | null = null;
-
 	public accepts(event: DragEvent) {
 		if (!this.options.onExternalDrop || !event.dataTransfer || isEditable(event.target)) {
 			return false;
@@ -1254,55 +1344,47 @@ export class DockContext<T extends DockTab> {
 		if (this.drag.source && this.drag.source.type !== "external") {
 			return false;
 		}
+
 		return this.options.acceptExternal?.(event.dataTransfer) ?? true;
 	}
 
-	public dragover = (event: DragEvent) => {
-		if (!this.accepts(event)) {
-			return;
-		}
-		event.preventDefault();
-		event.dataTransfer!.dropEffect = "copy";
-		this.#external = this.drag.external(event);
-		this.drag.hint = this.#external;
-	};
-
-	public dragleave = (event: DragEvent) => {
-		const related = event.relatedTarget as Node | null;
-
-		if (related && (event.currentTarget as Node).contains(related)) {
-			return;
+	#where(target: DropTarget) {
+		if (target.type === "stack") {
+			return this.stackLabel(target.stack);
 		}
 
-		if (this.drag.hint === this.#external) {
-			this.drag.hint = null;
-		}
-		this.#external = null;
-	};
+		if (target.type === "split") {
+			const where = findStack(this.layout, target.node)
+				? this.stackLabel(target.node)
+				: "the workspace";
 
-	public dropExternal = (event: DragEvent) => {
-		if (!this.accepts(event)) {
-			return;
+			return `a new group ${SIDE_WORDS[target.side]} ${where}`;
 		}
-		event.preventDefault();
-		const hint = this.drag.external(event);
-		this.drag.hint = null;
-		this.#external = null;
-		const created = this.options.onExternalDrop!(event.dataTransfer!, hint?.target ?? null);
 
-		if (created instanceof Promise) {
-			void created.then((tabs) => this.#addDropped(tabs, hint?.target, event));
-		} else {
-			this.#addDropped(created, hint?.target, event);
+		return target.type === "float" ? "a floating window" : "a new window";
+	}
+
+	#reasonFor(target: DropTarget): WorkspaceChangeReason {
+		if (target.type === "float" || target.type === "popout") {
+			return target.type;
 		}
-	};
+
+		return "move";
+	}
 
 	#addDropped(created: Added<T>, target: DropTarget | undefined, event: DragEvent) {
-		const tabs = Array.isArray(created) ? created : created ? [created] : [];
+		let tabs: T[] = [];
+
+		if (Array.isArray(created)) {
+			tabs = created;
+		} else if (created) {
+			tabs = [created];
+		}
 
 		if (tabs.length === 0) {
 			return;
 		}
+
 		let next = addTab(this.layout, tabs[0], target);
 		const stack = findTab(next, tabs[0].id)?.stack.id;
 
@@ -1313,6 +1395,7 @@ export class DockContext<T extends DockTab> {
 		if (stack) {
 			next = activateTab(next, tabs[0].id);
 		}
+
 		this.apply(next, "external-drop", event);
 	}
 }

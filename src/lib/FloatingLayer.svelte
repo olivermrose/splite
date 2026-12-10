@@ -2,9 +2,10 @@
 	import { usePart, usePrimitive } from "@ui-sdk/svelte/primitive";
 	import { setContext } from "svelte";
 
+	import type { FloatingBoxes } from "./floating.js";
+
 	import { getDock } from "./dock.svelte.js";
-	import { floating } from './floating.js';
-import type { FloatingBoxes } from './floating.js';
+	import { floating } from "./floating.js";
 	import FloatingWindow from "./FloatingWindow.svelte";
 
 	const id = $props.id();

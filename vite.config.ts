@@ -47,7 +47,7 @@ export default defineConfig({
 	},
 	fmt: oxfmt({ svelte: true }),
 	lint: oxlint(
-		{},
+		{ perfectionist: true },
 		{
 			jsPlugins: [
 				{

@@ -30,12 +30,15 @@
 
 	onMount(() => {
 		const main = root.ownerDocument.defaultView!;
-		const opened = main.open("", `${dock.id}-${popout.id}`, windowFeatures(popout.rect));
+		const popup = main.open("", `${dock.id}-${popout.id}`, windowFeatures(popout.rect));
 
-		if (!opened) {
+		if (!popup) {
 			queueMicrotask(() => dock.popoutBlocked(popout.id));
 			return;
 		}
+
+		// Hoisted function declarations below don't see the null check on `popup`.
+		const opened = popup;
 
 		const doc = opened.document;
 		doc.body.replaceChildren();
@@ -54,7 +57,7 @@
 
 		let closing = false;
 
-		const save = () => {
+		function save() {
 			if (closing || opened.closed) {
 				return;
 			}
@@ -65,9 +68,9 @@
 				width: opened.innerWidth,
 				height: opened.innerHeight,
 			});
-		};
+		}
 
-		const hide = () => {
+		function hide() {
 			if (closing) {
 				return;
 			}
@@ -75,9 +78,11 @@
 			closing = true;
 
 			flushSync(() => dock.dock(popout.id, undefined, new Event("pagehide")));
-		};
+		}
 
-		const closeWithPage = () => opened.close();
+		function closeWithPage() {
+			opened.close();
+		}
 
 		opened.addEventListener("resize", save);
 		opened.addEventListener("pagehide", hide);

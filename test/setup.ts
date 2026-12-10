@@ -15,9 +15,9 @@ Element.prototype.getClientRects = () => [] as unknown as DOMRectList;
 document.elementFromPoint = () => null;
 document.elementsFromPoint = () => [];
 globalThis.ResizeObserver ??= class {
-	observe() {}
-	unobserve() {}
-	disconnect() {}
+	public observe() {}
+	public unobserve() {}
+	public disconnect() {}
 };
 document.head.append(
 	Object.assign(document.createElement("style"), {

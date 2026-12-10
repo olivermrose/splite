@@ -6,11 +6,12 @@
 		ResizablePanel,
 	} from "@ui-sdk/svelte/resizable";
 
+	import type { SplitNode } from "./model/index.js";
+
 	import { getDock } from "./dock.svelte.js";
 	import DockSplit from "./DockSplit.svelte";
 	import DockStack from "./DockStack.svelte";
 	import { snapLayout } from "./model/index.js";
-	import type { SplitNode } from "./model/index.js";
 
 	interface Props {
 		split: SplitNode;

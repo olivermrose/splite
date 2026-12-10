@@ -9,10 +9,21 @@ import { Harness } from "./harness.svelte";
 import { ide } from "./layout";
 import { center, drag, frame, moveTo, press, release } from "./mouse";
 
-const tabEl = (name: string) => screen.getByRole("tab", { name });
-const stackEl = (id: string) => document.querySelector<HTMLElement>(`[data-dock-stack="${id}"]`)!;
-const bodyEl = (id: string) => stackEl(id).querySelector<HTMLElement>("[data-dock-body]")!;
-const stackOf = (layout: ReturnType<typeof ide>, tab: string) => findTab(layout, tab)?.stack;
+function tabEl(name: string) {
+	return screen.getByRole("tab", { name });
+}
+
+function stackEl(id: string) {
+	return document.querySelector<HTMLElement>(`[data-dock-stack="${id}"]`)!;
+}
+
+function bodyEl(id: string) {
+	return stackEl(id).querySelector<HTMLElement>("[data-dock-body]")!;
+}
+
+function stackOf(layout: ReturnType<typeof ide>, tab: string) {
+	return findTab(layout, tab)?.stack;
+}
 
 function shape(node: ReturnType<typeof ide>["root"]): unknown {
 	if (!node) {
@@ -163,7 +174,9 @@ test("dragging a splitter resizes, snaps to a panel's snap point and respects it
 	});
 	await frame();
 	const handle = screen.getByRole("separator", { name: "Resize Group 1" });
-	const side = () => stackEl("side").getBoundingClientRect().width;
+	function side() {
+		return stackEl("side").getBoundingClientRect().width;
+	}
 	const y = center(handle).y;
 	await press(handle);
 	await moveTo(center(handle).x + 10, y, 2);

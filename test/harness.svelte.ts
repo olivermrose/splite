@@ -1,11 +1,11 @@
 import type { WorkspaceLayout } from "#lib";
 
 export class Harness {
-	layout = $state.raw<WorkspaceLayout>(null!);
-	mounts: Record<string, number> = {};
-	log: string[] = [];
+	public layout = $state.raw<WorkspaceLayout>(null!);
+	public mounts: Record<string, number> = {};
+	public log: string[] = [];
 
-	constructor(layout: WorkspaceLayout) {
+	public constructor(layout: WorkspaceLayout) {
 		this.layout = layout;
 	}
 }

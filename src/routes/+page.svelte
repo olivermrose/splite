@@ -1,19 +1,24 @@
 <script lang="ts">
+	// oxlint-disable-next-line import/no-unassigned-import
+	import "./demo.css";
 	import { Toolbar, ToolbarButton } from "@ui-sdk/svelte/toolbar";
 	import { onMount } from "svelte";
 
-	import { createWorkspaceController, Workspace } from '#lib';
-import type { WorkspaceLayout } from '#lib';
+	import type { WorkspaceLayout } from "#lib";
 
-	import { demoLayout } from './demo.js';
-import type { DemoTab } from './demo.js';
-	import "./demo.css";
+	import { createWorkspaceController, Workspace } from "#lib";
+
+	import type { DemoTab } from "./demo.js";
+
+	import { demoLayout } from "./demo.js";
 	import DemoContent from "./DemoContent.svelte";
 
 	const KEY = "splite-demo-layout";
+
 	const controller = createWorkspaceController<DemoTab>();
-	let layout = $state.raw<WorkspaceLayout<DemoTab>>(demoLayout());
 	let files = 0;
+
+	let layout = $state.raw<WorkspaceLayout<DemoTab>>(demoLayout());
 
 	onMount(() => {
 		const saved = localStorage.getItem(KEY);
@@ -34,11 +39,14 @@ import type { DemoTab } from './demo.js';
 
 	function newFile() {
 		files++;
+
 		const id = `untitled-${files}-${Date.now()}`;
+
 		controller.add(
 			{ id, title: `Untitled-${files}`, kind: "file", text: "" },
 			{ type: "stack", stack: "editor" },
 		);
+
 		controller.focusTab(id);
 	}
 
@@ -53,6 +61,7 @@ import type { DemoTab } from './demo.js';
 		if (list.length === 0) {
 			return null;
 		}
+
 		return Promise.all(
 			list.map(async (file) => ({
 				id: `file-${file.name}-${file.lastModified}`,

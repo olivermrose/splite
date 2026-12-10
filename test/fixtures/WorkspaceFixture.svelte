@@ -1,6 +1,7 @@
 <script lang="ts">
-	import { Workspace } from '#lib';
-import type { DockTab, WorkspaceLayout, WorkspaceController } from '#lib';
+	import type { DockTab, WorkspaceLayout, WorkspaceController } from "#lib";
+
+	import { Workspace } from "#lib";
 
 	import Note from "./Note.svelte";
 
