@@ -56,6 +56,7 @@ export default defineConfig({
 				},
 			],
 			rules: {
+				"max-classes-per-file": ["error", { ignoreExpressions: true }],
 				"vite-plus/prefer-vite-plus-imports": "error",
 			},
 			options: {

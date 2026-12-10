@@ -3,21 +3,22 @@
 	import type { HTMLAttributes } from "svelte/elements";
 
 	import type { WorkspaceController } from "./controller.js";
+	import type { DockTab, WorkspaceLayout } from "./model/index.js";
 	import type {
 		ExternalDrop,
 		WorkspaceChangeDetails,
 		WorkspaceCommitDetails,
 		WorkspaceIcon,
 		WorkspaceMessages,
-	} from "./dock.svelte.js";
-	import type { DockTab, WorkspaceLayout } from "./model/index.js";
+	} from "./options.js";
 
-	import { DockContext, defaultMessages, setDock } from "./dock.svelte.js";
+	import { DockContext, setDock } from "./dock.svelte.js";
 	import DockSplit from "./DockSplit.svelte";
 	import DockStack from "./DockStack.svelte";
 	import DropIndicator from "./DropIndicator.svelte";
 	import FloatingLayer from "./FloatingLayer.svelte";
 	import { createLayout, findStack, tabLocations } from "./model/index.js";
+	import { defaultMessages } from "./options.js";
 	import PopoutWindow from "./PopoutWindow.svelte";
 
 	interface Props extends Omit<HTMLAttributes<HTMLDivElement>, "content"> {

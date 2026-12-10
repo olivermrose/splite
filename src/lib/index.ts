@@ -8,5 +8,5 @@ export {
 	type WorkspaceCommitDetails,
 	type WorkspaceIcon,
 	type WorkspaceMessages,
-} from "./dock.svelte.js";
+} from "./options.js";
 export * from "./model/index.js";
