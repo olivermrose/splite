@@ -63,7 +63,9 @@ function updateStack<T extends DockTab>(
 	if (container.type === "dock") {
 		return {
 			...layout,
-			root: replaceNode(layout.root, id, (node) => update(node as StackNode)),
+			root: replaceNode(layout.root, id, (node) =>
+				node.type === "stack" ? update(node) : node,
+			),
 		};
 	}
 
@@ -109,8 +111,8 @@ function detachStack<T extends DockTab>(layout: WorkspaceLayout<T>, id: string) 
 	if (container.type === "dock") {
 		return {
 			...layout,
-			root: replaceNode(layout.root, id, (node) => ({
-				...(node as StackNode),
+			root: replaceNode(layout.root, id, () => ({
+				...location.stack,
 				id: `${id}:detached`,
 				tabs: [],
 				active: null,
@@ -197,6 +199,7 @@ function insertNode<T extends DockTab>(
 	};
 }
 
+// oxlint-disable-next-line typescript/consistent-return -- switch below is exhaustive
 function placeStack<T extends DockTab>(
 	layout: WorkspaceLayout<T>,
 	stack: StackNode,

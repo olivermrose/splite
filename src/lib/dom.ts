@@ -21,6 +21,7 @@ export function domRect(el: Element): Rect {
 }
 
 export function isEditable(target: EventTarget | null) {
+	// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- `?.` covers non-elements
 	const el = target as HTMLElement | null;
 
 	return Boolean(

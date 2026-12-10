@@ -99,6 +99,12 @@ export function edgeAt(rect: Rect, x: number, y: number, reach: number): Side | 
 	return distance <= reach ? side : null;
 }
 
+function edges(sizes: number[]) {
+	let sum = 0;
+
+	return sizes.slice(0, -1).map((size) => (sum += size));
+}
+
 // Sizes, snap points and threshold are all percentages.
 export function snapLayout(
 	previous: number[],
@@ -108,12 +114,6 @@ export function snapLayout(
 ): number[] {
 	if (next.length < 2 || snaps.every((points) => points.length === 0)) {
 		return next;
-	}
-
-	function edges(sizes: number[]) {
-		let sum = 0;
-
-		return sizes.slice(0, -1).map((size) => (sum += size));
 	}
 
 	const before = edges(previous);

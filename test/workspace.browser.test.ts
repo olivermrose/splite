@@ -17,6 +17,10 @@ function stackEl(id: string) {
 	return document.querySelector<HTMLElement>(`[data-dock-stack="${id}"]`)!;
 }
 
+function sideWidth() {
+	return stackEl("side").getBoundingClientRect().width;
+}
+
 function bodyEl(id: string) {
 	return stackEl(id).querySelector<HTMLElement>("[data-dock-body]")!;
 }
@@ -174,25 +178,22 @@ test("dragging a splitter resizes, snaps to a panel's snap point and respects it
 	});
 	await frame();
 	const handle = screen.getByRole("separator", { name: "Resize Group 1" });
-	function side() {
-		return stackEl("side").getBoundingClientRect().width;
-	}
 	const y = center(handle).y;
 	await press(handle);
 	await moveTo(center(handle).x + 10, y, 2);
 	await moveTo(306, y);
-	expect(side()).toBeCloseTo(300, 0);
+	expect(sideWidth()).toBeCloseTo(300, 0);
 	await moveTo(420, y);
-	expect(side()).toBeGreaterThan(400);
+	expect(sideWidth()).toBeGreaterThan(400);
 	await moveTo(900, y);
-	expect(side()).toBeLessThanOrEqual(501);
+	expect(sideWidth()).toBeLessThanOrEqual(501);
 	await moveTo(160, y);
-	expect(side()).toBeGreaterThanOrEqual(149);
+	expect(sideWidth()).toBeGreaterThanOrEqual(149);
 	await moveTo(40, y);
-	expect(side()).toBeCloseTo(34, 0);
+	expect(sideWidth()).toBeCloseTo(34, 0);
 	await moveTo(296, y);
 	await release();
-	expect(side()).toBeCloseTo(300, 0);
+	expect(sideWidth()).toBeCloseTo(300, 0);
 	const sizes = state.layout.root?.type === "split" ? state.layout.root.sizes : [];
 	expect(sizes[0]).toBeCloseTo(30, 0);
 	expect(state.log.at(-1)).toBe("commit:resize");
@@ -313,8 +314,8 @@ test("the group menu moves a tab to another group from the keyboard", async () =
 	const menu = await screen.findByRole("menu");
 	expect(menu.textContent).toContain("Close Readme");
 	await userEvent.keyboard("{End}");
-	const moveTo = screen.getByRole("menuitem", { name: "Move to" });
-	moveTo.focus();
+	const moveToItem = screen.getByRole("menuitem", { name: "Move to" });
+	moveToItem.focus();
 	await userEvent.keyboard("{ArrowRight}");
 	const target = await screen.findByRole("menuitem", { name: "Group 3" });
 	expect(document.activeElement?.textContent?.trim()).toBe("Group 1");
@@ -449,7 +450,7 @@ test("an iframe keeps its live state when its tab moves to a group that is rebui
 			? resolve(null)
 			: iframe.addEventListener("load", resolve, { once: true }),
 	);
-	(iframe.contentWindow as Window & { marker?: number }).marker = 42;
+	Reflect.set(iframe.contentWindow!, "marker", 42);
 	const reloaded = { count: 0 };
 	iframe.addEventListener("load", () => reloaded.count++);
 
@@ -469,7 +470,7 @@ test("an iframe keeps its live state when its tab moves to a group that is rebui
 
 	expect(screen.getByTestId("frame-search")).toBe(iframe);
 	expect(reloaded.count).toBe(0);
-	expect((iframe.contentWindow as Window & { marker?: number }).marker).toBe(42);
+	expect(Reflect.get(iframe.contentWindow!, "marker")).toBe(42);
 });
 
 test("works without any stylesheet and draws icons from the icon snippet", async () => {

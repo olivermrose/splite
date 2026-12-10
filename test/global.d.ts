@@ -1,3 +1,4 @@
+// oxlint-disable-next-line import/no-unassigned-import -- loads type augmentations
 import "vite-plus/test/browser-playwright";
 
 declare module "vite-plus/test/browser" {

@@ -16,6 +16,8 @@ async function until(check: () => boolean, timeout = 2000) {
 		if (performance.now() - start > timeout) {
 			throw new Error("timed out");
 		}
+
+		// oxlint-disable-next-line no-await-in-loop -- polling must wait between checks
 		await new Promise((resolve) => setTimeout(resolve, 20));
 	}
 }

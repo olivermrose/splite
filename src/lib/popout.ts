@@ -16,6 +16,7 @@ export function mirrorStyles(from: Document, to: Document) {
 		const clone = to.importNode(node, true);
 
 		if (node instanceof from.defaultView!.HTMLLinkElement) {
+			// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- clone of a link
 			(clone as HTMLLinkElement).href = node.href;
 		}
 

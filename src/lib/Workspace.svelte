@@ -113,9 +113,9 @@
 	$effect.pre(() => {
 		const next = tabLocations(dock.layout);
 
-		for (const [tab, where] of locations) {
-			if (next.get(tab) !== where) {
-				dock.content.park(tab);
+		for (const [tabId, where] of locations) {
+			if (next.get(tabId) !== where) {
+				dock.content.park(tabId);
 			}
 		}
 

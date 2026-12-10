@@ -103,6 +103,7 @@ export class DockDrag<T extends DockTab> {
 			return;
 		}
 
+		// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- `?.` covers non-nodes
 		const view = (event.target as Element | null)?.ownerDocument?.defaultView ?? window;
 
 		this.source = { type: "window", id };
@@ -117,6 +118,7 @@ export class DockDrag<T extends DockTab> {
 	}
 
 	public external(event: DragEvent): DropHint | null {
+		// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- bound on an element
 		const view = (event.currentTarget as Element).ownerDocument.defaultView;
 
 		if (!view) {
@@ -209,7 +211,7 @@ export class DockDrag<T extends DockTab> {
 		const area = root.querySelector("[data-dock-area]");
 		const overWindow = hit?.closest("[data-dock-window]");
 
-		// oxlint-disable-next-line func-style
+		// oxlint-disable-next-line func-style -- hoisting drops root/key narrowing
 		const hint = (target: DropTarget, rect: Rect | null): DropHint => {
 			return {
 				target,
@@ -338,6 +340,8 @@ export class DockDrag<T extends DockTab> {
 			return [...layout.floating, ...layout.popouts].find((w) => w.id === source.id)?.stack
 				.id;
 		}
+
+		return undefined;
 	}
 
 	#isOnly(source: DragSource, stack: StackNode) {

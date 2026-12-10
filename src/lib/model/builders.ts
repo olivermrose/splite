@@ -53,10 +53,12 @@ export interface LayoutInit<T extends DockTab> {
 export function createLayout<T extends DockTab>(init: LayoutInit<T>): WorkspaceLayout<T> {
 	const draft: WorkspaceLayout<T> = {
 		root: init.root ?? null,
+		// oxlint-disable-next-line oxc/no-map-spread -- init is caller-owned, so copy it
 		floating: (init.floating ?? []).map<FloatingWindow>((window) => ({
 			id: window.id ?? "",
 			...window,
 		})),
+		// oxlint-disable-next-line oxc/no-map-spread
 		popouts: (init.popouts ?? []).map<PopoutWindow>((window) => ({
 			id: window.id ?? "",
 			...window,
@@ -84,6 +86,7 @@ export function createLayout<T extends DockTab>(init: LayoutInit<T>): WorkspaceL
 			...name(window, "float"),
 			stack: name(window.stack, "stack"),
 		})),
+		// oxlint-disable-next-line oxc/no-map-spread -- may hold caller-owned windows, so copy
 		popouts: draft.popouts.map((window) => ({
 			...name(window, "popout"),
 			stack: name(window.stack, "stack"),

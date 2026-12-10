@@ -90,6 +90,7 @@ export class DockContext<T extends DockTab> {
 			return;
 		}
 
+		// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- bound on an element
 		const target = event.target as Element | null;
 
 		if (matchesShortcut(event, "F6") || matchesShortcut(event, "shift+F6")) {
@@ -130,8 +131,10 @@ export class DockContext<T extends DockTab> {
 	};
 
 	public dragleave = (event: DragEvent) => {
+		// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- drag targets are nodes
 		const related = event.relatedTarget as Node | null;
 
+		// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- bound on an element
 		if (related && (event.currentTarget as Node).contains(related)) {
 			return;
 		}
@@ -194,6 +197,7 @@ export class DockContext<T extends DockTab> {
 	}
 
 	public get renderTab(): Snippet<[DockTab]> | undefined {
+		// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- gets layout tabs (T)
 		return this.options.tab as Snippet<[DockTab]> | undefined;
 	}
 
@@ -854,6 +858,7 @@ export class DockContext<T extends DockTab> {
 	}
 
 	public tabKeydown(tab: string, event: KeyboardEvent) {
+		// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- bound on the tab element
 		const el = event.currentTarget as HTMLElement;
 
 		if (

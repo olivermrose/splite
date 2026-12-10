@@ -68,6 +68,8 @@ export function findStack(layout: WorkspaceLayout, id: string): StackLocation | 
 			return location;
 		}
 	}
+
+	return undefined;
 }
 
 export function findTab(layout: WorkspaceLayout, tab: string): StackLocation | undefined {
@@ -76,6 +78,8 @@ export function findTab(layout: WorkspaceLayout, tab: string): StackLocation | u
 			return location;
 		}
 	}
+
+	return undefined;
 }
 
 export function findNode(
@@ -87,6 +91,8 @@ export function findNode(
 			return { node, parent: ancestors.at(-1) ?? null };
 		}
 	}
+
+	return undefined;
 }
 
 export function containerKey(container: Container) {
