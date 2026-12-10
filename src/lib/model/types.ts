@@ -1,98 +1,24 @@
 /**
- * How a split lays out its children: side by side (`"horizontal"`) or stacked
- * (`"vertical"`).
+ * A length along one axis. A number is a percentage of the parent size. A string can have the unit
+ * `%`, `px`, or `rem`.
+ */
+export type Size = number | `${number}%` | `${number}px` | `${number}rem`;
+
+/**
+ * The direction of the children in a split. `"horizontal"` puts the children in a row. `"vertical"`
+ * puts the children in a column.
  */
 export type Orientation = "horizontal" | "vertical";
 
 /**
- * Child id to size, as a percentage (0..100).
+ * One edge of a rectangle.
  */
-export interface Layout {
-	[id: string]: number;
-}
+export type Side = "left" | "right" | "top" | "bottom";
 
 /**
- * A tab within a tabset. Tab ids are chosen by the application and must be
- * unique across the workspace.
+ * A rectangle in CSS pixels. `x` and `y` give the position of the top-left corner.
  */
-export interface TabNode<TabData = unknown> {
-	id: string;
-	/**
-	 * Falls back to `id` wherever the workspace generates text for the tab.
-	 */
-	title?: string | undefined;
-	data: TabData;
-	disableClose?: boolean | undefined;
-	disableDrag?: boolean | undefined;
-}
-
-/**
- * A set of tabs, only one of which is shown at a time.
- */
-export interface TabsetNode<TabData = unknown, TabsetData = unknown> {
-	type: "tabset";
-	id: string;
-	/**
-	 * A number is a percentage of the parent split; a string may carry a unit
-	 * (`"250px"`), and a string without one is a percentage. Siblings without a
-	 * size share the rest. String sizes are initial only: a user resize turns
-	 * them into percentages.
-	 */
-	size?: number | string | undefined;
-	/**
-	 * A length with a `px`, `em`, `rem`, `vh`, or `vw` unit; percentages are
-	 * rejected.
-	 */
-	minWidth?: string | undefined;
-	minHeight?: string | undefined;
-	/**
-	 * Applies only if a sibling can absorb the rest of the space; ignored for
-	 * floating tabsets.
-	 */
-	maxWidth?: string | undefined;
-	maxHeight?: string | undefined;
-	tabPlacement?: TabPlacement | undefined;
-	keepWhenEmpty?: boolean | undefined;
-	collapsible?: boolean | undefined;
-	/**
-	 * While collapsed, `size` is the size the tabset expands to.
-	 */
-	collapsed?: boolean | undefined;
-	disableDrag?: boolean | undefined;
-	selectedId?: string | undefined;
-	/**
-	 * Most recently selected first; maintained only with the `"recent"` removal
-	 * behavior.
-	 */
-	recentTabIds?: string[] | undefined;
-	data?: TabsetData | undefined;
-	tabs: TabNode<TabData>[];
-}
-
-/**
- * Lays out its children side by side (`"horizontal"`) or stacked
- * (`"vertical"`).
- */
-export interface SplitNode<TabData = unknown, TabsetData = unknown> {
-	type: "split";
-	id: string;
-	orientation: Orientation;
-	/**
-	 * Same rules as `TabsetNode.size`.
-	 */
-	size?: number | string | undefined;
-	children: WorkspaceNode<TabData, TabsetData>[];
-}
-
-export type WorkspaceNode<TabData = unknown, TabsetData = unknown> =
-	| SplitNode<TabData, TabsetData>
-	| TabsetNode<TabData, TabsetData>;
-
-/**
- * Pixels relative to the top left of the workspace's layout box, even in a
- * right-to-left layout.
- */
-export interface FloatingTabsetRect {
+export interface Rect {
 	x: number;
 	y: number;
 	width: number;
@@ -100,194 +26,255 @@ export interface FloatingTabsetRect {
 }
 
 /**
- * A tabset that floats above the layout. It can't be split or maximized, and
- * its maximum sizes are ignored.
+ * The data for one tab. Extend this interface to add your own fields. The workspace gives the full
+ * object to the `content` and `tab` snippets.
  */
-export interface FloatingTabsetNode<TabData = unknown, TabsetData = unknown>
-	extends Omit<TabsetNode<TabData, TabsetData>, "collapsible" | "size">, FloatingTabsetRect {}
+export interface DockTab {
+	/**
+	 * The unique ID of the tab. Groups refer to the tab with this ID.
+	 */
+	id: string;
+
+	/**
+	 * The text on the tab. Screen reader announcements also use this text.
+	 */
+	title: string;
+
+	/**
+	 * Set to `false` to remove the close control. The workspace then does not close the tab. The
+	 * model functions, for example `closeTab`, do not read this value.
+	 *
+	 * @default true
+	 */
+	closable?: boolean;
+
+	/**
+	 * The minimum size of a docked group that contains this tab. A number or a percentage is
+	 * relative to the parent split. If the tabs in a group have different values, the group uses
+	 * the largest value.
+	 */
+	minSize?: Size;
+
+	/**
+	 * The maximum size of a docked group that contains this tab. A number or a percentage is
+	 * relative to the parent split. If the tabs in a group have different values, the group uses
+	 * the smallest value.
+	 */
+	maxSize?: Size;
+
+	/**
+	 * The sizes at which a docked group that contains this tab stops during a resize. A number or a
+	 * percentage is relative to the parent split.
+	 */
+	snapPoints?: Size[];
+
+	/**
+	 * Set to `false` to keep this tab out of floating windows. A group that contains this tab also
+	 * cannot float.
+	 *
+	 * @default true
+	 */
+	floatable?: boolean;
+
+	/**
+	 * Set to `false` to keep this tab out of browser windows. A group that contains this tab also
+	 * cannot move to a browser window.
+	 *
+	 * @default true
+	 */
+	popoutable?: boolean;
+}
 
 /**
- * Serializable description of a workspace's layout. Ids are unique across tabs,
- * tabsets, and splits, layout and floating together.
+ * A group of tabs. The group shows the content of one tab at a time.
+ */
+export interface StackNode {
+	type: "stack";
+
+	/**
+	 * The unique ID of the group.
+	 */
+	id: string;
+
+	/**
+	 * The IDs of the tabs in the group, in display order.
+	 */
+	tabs: string[];
+
+	/**
+	 * The ID of the tab that the group shows. The value is `null` only when the group has no tabs.
+	 */
+	active: string | null;
+
+	/**
+	 * The label of the group. If you do not set it, the workspace uses `messages.group`.
+	 */
+	title?: string;
+
+	/**
+	 * `true` when the group shows only its header. Only a docked group in a split can collapse.
+	 */
+	collapsed?: boolean;
+}
+
+/**
+ * A node that divides its area between two or more child nodes.
+ */
+export interface SplitNode {
+	type: "split";
+
+	/**
+	 * The unique ID of the split.
+	 */
+	id: string;
+
+	/**
+	 * The direction of the children.
+	 */
+	orientation: Orientation;
+
+	/**
+	 * The child nodes, in display order.
+	 */
+	children: LayoutNode[];
+
+	/**
+	 * The size of each child as a percentage of the split. The values have the same order as
+	 * `children`, and their sum is 100.
+	 */
+	sizes: number[];
+}
+
+/**
+ * A node in the docked layout tree.
+ */
+export type LayoutNode = StackNode | SplitNode;
+
+/**
+ * A group in a window that floats above the docked layout, in the workspace element.
+ */
+export interface FloatingWindow {
+	/**
+	 * The unique ID of the window. This ID is not the same as the ID of the group.
+	 */
+	id: string;
+
+	/**
+	 * The group in the window.
+	 */
+	stack: StackNode;
+
+	/**
+	 * The position and size of the window, relative to the workspace element.
+	 */
+	rect: Rect;
+}
+
+/**
+ * A group in a separate browser window.
+ */
+export interface PopoutWindow {
+	/**
+	 * The unique ID of the window. This ID is not the same as the ID of the group.
+	 */
+	id: string;
+
+	/**
+	 * The group in the window.
+	 */
+	stack: StackNode;
+
+	/**
+	 * The position and size of the browser window, in screen pixels. If you do not set it, the
+	 * window is 480 by 360 pixels and the browser selects the position.
+	 */
+	rect?: Rect;
+}
+
+/**
+ * The full state of a workspace. Each change makes a new object, and does not change the old
+ * object.
+ */
+export interface WorkspaceLayout<T extends DockTab = DockTab> {
+	/**
+	 * The docked layout tree. The value is `null` when no group is docked.
+	 */
+	root: LayoutNode | null;
+
+	/**
+	 * The floating windows, from bottom to top. The last window is on top.
+	 */
+	floating: FloatingWindow[];
+
+	/**
+	 * The groups in separate browser windows.
+	 */
+	popouts: PopoutWindow[];
+
+	/**
+	 * The ID of the docked group that fills the workspace, or `null`.
+	 */
+	maximized: string | null;
+
+	/**
+	 * The data of each tab, by tab ID.
+	 */
+	tabs: Record<string, T>;
+}
+
+/**
+ * A location for a tab or a group.
  *
- * @template T - The type of data associated with each tab.
- * @template S - The type of data associated with each tabset.
+ * - `stack`: Adds the tabs to the group `stack` at position `index`. The default is the end.
+ * - `split`: Puts a new group at `side` of the docked node `node`. `size` is the part of the area
+ *   that the new group gets, from 0.1 to 0.9. The default is 0.5. If no node has the ID `node`, the
+ *   new group goes at `side` of the root node.
+ * - `float`: Puts the tabs in a new floating window at `rect`. `rect` is relative to the workspace
+ *   element.
+ * - `popout`: Puts the tabs in a new browser window at `rect`. `rect` is in screen pixels.
  */
-export interface WorkspaceModel<T = unknown, S = unknown> {
-	version: 1;
+export type DropTarget =
+	| { type: "stack"; stack: string; index?: number }
+	| { type: "split"; node: string; side: Side; size?: number }
+	| { type: "float"; rect: Rect }
+	| { type: "popout"; rect?: Rect };
+
+/**
+ * The area that contains a group: the docked layout, a floating window, or a browser window. For a
+ * window, `id` is the window ID.
+ */
+export type Container =
+	| { type: "dock" }
+	| { type: "floating"; id: string }
+	| { type: "popout"; id: string };
+
+/**
+ * The location of a group in a layout.
+ */
+export interface StackLocation {
 	/**
-	 * An empty workspace is a tabset with no tabs.
+	 * The group.
 	 */
-	root: WorkspaceNode<T, S>;
+	stack: StackNode;
+
 	/**
-	 * In stacking order: the last one is on top.
+	 * The area that contains the group.
 	 */
-	floating?: FloatingTabsetNode<T, S>[] | undefined;
-	maximizedTabsetId?: string | undefined;
-}
+	container: Container;
 
-/**
- * A `WorkspaceModel` whose splits and tabsets may omit their ids.
- */
-export interface WorkspaceModelInput<T = unknown, S = unknown> extends Omit<
-	WorkspaceModel<T, S>,
-	"floating" | "root"
-> {
-	floating?: FloatingTabsetNodeInput<T, S>[] | undefined;
-	root: WorkspaceNodeInput<T, S>;
-}
+	/**
+	 * The split that contains the group. The value is `null` for a root group and for a group in a
+	 * window.
+	 */
+	parent: SplitNode | null;
 
-export interface FloatingTabsetNodeInput<T = unknown, S = unknown> extends Omit<
-	FloatingTabsetNode<T, S>,
-	"id"
-> {
-	id?: string | undefined;
-}
-
-export type WorkspaceNodeInput<T = unknown, S = unknown> =
-	| SplitNodeInput<T, S>
-	| TabsetNodeInput<T, S>;
-
-export interface SplitNodeInput<T = unknown, S = unknown> extends Omit<
-	SplitNode<T, S>,
-	"children" | "id"
-> {
-	children: WorkspaceNodeInput<T, S>[];
-	id?: string | undefined;
-}
-
-export interface TabsetNodeInput<T = unknown, S = unknown> extends Omit<TabsetNode<T, S>, "id"> {
-	id?: string | undefined;
-}
-
-export type Side = "bottom" | "left" | "right" | "top";
-
-/**
- * Where a tabset's tabs sit.
- */
-export type TabPlacement = Side;
-
-/**
- * Sides are sides of the screen: in a right-to-left layout, "left" is after the
- * tabset in its split's `children`.
- */
-export type TabDropRegion = Side | "center";
-
-/**
- * Sides are sides of the screen: in a right-to-left layout, "left" is at the
- * end of the root split's `children`.
- */
-export type WorkspaceDropEdge = Side;
-
-/**
- * Where a dropped or added tab goes: an index in a tabset's tabs, a region of a
- * tabset, or an edge of the workspace. The workspace and its controller take
- * screen sides; the model's functions take sides in `children` order.
- */
-export type TabDropTarget = TabIndexDropTarget | TabRegionDropTarget | WorkspaceEdgeDropTarget;
-
-/**
- * An index in a tabset's tabs.
- */
-export interface TabIndexDropTarget {
+	/**
+	 * The position of the group in `parent.children`. The value is 0 when `parent` is `null`.
+	 */
 	index: number;
-	tabsetId: string;
-}
 
-/**
- * A region of a tabset.
- */
-export interface TabRegionDropTarget {
-	region: TabDropRegion;
-	tabsetId: string;
-}
-
-/**
- * An edge of the workspace.
- */
-interface WorkspaceEdgeDropTarget {
-	edge: WorkspaceDropEdge;
-}
-
-/**
- * New reasons may be added later, so switches on this value should handle
- * unknown values.
- */
-export type WorkspaceChangeReason =
-	| "add"
-	| "close"
-	| "collapse"
-	| "copy"
-	| "expand"
-	| "float"
-	| "maximize"
-	| "move"
-	| "raise"
-	| "resize"
-	| "restore"
-	| "select"
-	| "set-model"
-	| "transfer"
-	| "update";
-
-/**
- * Which tab is selected when the selected tab is removed: the next (or
- * previous) one, or the most recently selected one.
- */
-export type TabRemovalSelectionBehavior = "adjacent" | "recent";
-
-export type DragSource = TabDragSource | TabsetDragSource;
-
-interface TabDragSource {
-	tabId: string;
-	type: "tab";
-}
-
-interface TabsetDragSource {
-	tabsetId: string;
-	type: "tabset";
-}
-
-export type DragNode<TabData = unknown, TabsetData = unknown> =
-	| TabDragNode<TabData>
-	| TabsetDragNode<TabData, TabsetData>;
-
-interface TabDragNode<TabData> {
-	tab: TabNode<TabData>;
-	type: "tab";
-}
-
-interface TabsetDragNode<TabData, TabsetData> {
-	tabset: TabsetNode<TabData, TabsetData>;
-	type: "tabset";
-}
-
-/**
- * Fields `updateTab` can change; `data` is replaced, not merged.
- */
-export interface TabChanges<TabData = unknown> {
-	data?: TabData;
-	disableClose?: boolean | undefined;
-	disableDrag?: boolean | undefined;
-	title?: string | undefined;
-}
-
-/**
- * Fields `updateTabset` can change; the rect fields apply only to floating
- * tabsets, and `collapsible` only to layout tabsets.
- */
-export interface TabsetChanges<TabsetData = unknown> {
-	collapsible?: boolean | undefined;
-	data?: TabsetData;
-	disableDrag?: boolean | undefined;
-	height?: number | undefined;
-	keepWhenEmpty?: boolean | undefined;
-	maxHeight?: string | undefined;
-	maxWidth?: string | undefined;
-	minHeight?: string | undefined;
-	minWidth?: string | undefined;
-	tabPlacement?: TabsetNode["tabPlacement"];
-	width?: number | undefined;
-	x?: number | undefined;
-	y?: number | undefined;
+	/**
+	 * The splits that contain the group, from the root to `parent`.
+	 */
+	ancestors: SplitNode[];
 }

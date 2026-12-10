@@ -1,448 +1,329 @@
-<script lang="ts">
-	import type { WorkspaceProps } from "./types";
-	import { Part, usePart, usePrimitive } from "@ui-sdk/svelte/primitive";
-	import { getAllContexts, mount, setContext, unmount } from "svelte";
-	import { createAttachmentKey } from "svelte/attachments";
-	import { setView, WorkspaceView } from "./context.svelte";
-	import { isRightToLeft } from "./dom";
-	import {
-		getWorkspaceEdgeShare,
-		measureDropIndicatorInsets,
-		type DropIndicatorInsets,
-	} from "./drag/drop-indicator";
-	import { bindExternalDrop } from "./drag/external-drop";
-	import { bindNativeDrop, joinChannel } from "./drag/native-drag";
-	import FloatingLayer from "./floating/FloatingLayer.svelte";
-	import { getDefaultFloatingRect } from "./floating/geometry";
-	import { findTabset, type TabsetNode } from "./model/index";
-	import TabContent from "./TabContent.svelte";
-	import { TabLists } from "./tab-list/tab-lists.svelte";
-	import TabsetView from "./TabsetView.svelte";
-	import WorkspaceNode from "./WorkspaceNode.svelte";
-	import { createWorkspaceController, workspace } from "./workspace";
+<!--
+@component
+A workspace of tabs in groups. The user can move tabs between groups, resize groups, and move
+groups into floating windows or browser windows.
 
-	interface TabHost {
-		host: HTMLElement;
-		app: Record<string, unknown>;
-	}
+Keyboard shortcuts:
+- `F6` and `Shift+F6` move the focus to the next or the previous group.
+- `Mod+Alt+Arrow` moves the focus to the nearest group in that direction.
+- On a tab, `Alt+Shift+Left` and `Alt+Shift+Right` move the tab in its group.
+- On a tab, `Delete` closes the tab.
+- On a tab, `Shift+F10` or the Context Menu key opens the context menu of the tab.
+-->
 
-	interface MoveBefore {
-		moveBefore?: (node: Node, child: Node | null) => void;
+<script lang="ts" generics="T extends DockTab">
+	import type { Snippet } from "svelte";
+	import type { HTMLAttributes } from "svelte/elements";
+
+	import type { WorkspaceController } from "./controller.js";
+	import type { DockTab, WorkspaceLayout } from "./model/index.js";
+	import type {
+		ExternalDrop,
+		TabContextMenuDetails,
+		ToolbarContext,
+		WorkspaceChangeDetails,
+		WorkspaceClasses,
+		WorkspaceCommitDetails,
+		WorkspaceIcon,
+		WorkspaceMessages,
+	} from "./options.js";
+
+	import { DockContext, setDock } from "./dock.svelte.js";
+	import DockSplit from "./DockSplit.svelte";
+	import DockStack from "./DockStack.svelte";
+	import DropIndicator from "./DropIndicator.svelte";
+	import FloatingLayer from "./FloatingLayer.svelte";
+	import { createLayout, findStack, tabLocations } from "./model/index.js";
+	import { defaultMessages } from "./options.js";
+	import PopoutWindow from "./PopoutWindow.svelte";
+
+	interface Props extends Omit<HTMLAttributes<HTMLDivElement>, "content"> {
+		/**
+		 * The CSS classes for the elements that the workspace renders.
+		 */
+		classes?: WorkspaceClasses;
+
+		/**
+		 * A controller that changes the workspace from outside it. Make it with
+		 * `createWorkspaceController`.
+		 */
+		controller?: WorkspaceController<T>;
+
+		/**
+		 * The current layout. Use `bind:layout` to keep the layout in your state. If you do not set
+		 * it, the workspace keeps its own layout.
+		 */
+		layout?: WorkspaceLayout<T>;
+
+		/**
+		 * The first layout when `layout` is not set. The workspace reads this value one time, when
+		 * it starts. Make it with `createLayout`.
+		 */
+		defaultLayout?: WorkspaceLayout<T>;
+
+		/**
+		 * The height of each group header, in pixels. A collapsed group has this size.
+		 *
+		 * @default 34
+		 */
+		headerSize?: number;
+
+		/**
+		 * Set to `false` to stop tabs and groups from moving into floating windows.
+		 *
+		 * @default true
+		 */
+		floating?: boolean;
+
+		/**
+		 * Set to `false` to stop tabs and groups from moving into browser windows.
+		 *
+		 * @default true
+		 */
+		popouts?: boolean;
+
+		/**
+		 * Set to `false` to remove the group menu.
+		 *
+		 * @default true
+		 */
+		menu?: boolean;
+
+		/**
+		 * The maximum distance, in pixels, from a split handle to a snap point. In this distance,
+		 * the handle moves to the snap point.
+		 *
+		 * @default 10
+		 */
+		snapThreshold?: number;
+
+		/**
+		 * Replaces some or all of the `defaultMessages`.
+		 */
+		messages?: Partial<WorkspaceMessages>;
+
+		/**
+		 * Returns `true` if the workspace accepts the data that the user drags in. The workspace
+		 * calls this function during the drag. Browsers let you read only `data.types` at that
+		 * time, not the data.
+		 */
+		acceptExternal?: (data: DataTransfer) => boolean;
+
+		/**
+		 * Called before each layout change. Call `details.cancel()` to stop the change. During a
+		 * resize, the workspace calls this function for each step.
+		 */
+		onLayoutChange?: (layout: WorkspaceLayout<T>, details: WorkspaceChangeDetails) => void;
+
+		/**
+		 * Called after a change is complete, for example when the user releases a resize handle.
+		 * Save the layout here.
+		 */
+		onLayoutCommit?: (layout: WorkspaceLayout<T>, details: WorkspaceCommitDetails) => void;
+
+		/**
+		 * Makes tabs from data that the user drags in from outside the workspace. If you do not set
+		 * it, the workspace does not accept data from outside.
+		 */
+		onExternalDrop?: ExternalDrop<T>;
+
+		/**
+		 * Called when the user opens the context menu of a tab. If you set it, the workspace does
+		 * not open its own menu.
+		 */
+		onTabContextMenu?: (tab: T, details: TabContextMenuDetails) => void;
+
+		/**
+		 * Renders the content of a tab. The workspace renders the content one time for each tab,
+		 * and moves it when the tab moves, so the content keeps its state.
+		 */
+		content: Snippet<[T]>;
+
+		/**
+		 * Renders the title of a tab. If you do not set it, the tab shows `title`.
+		 */
+		tab?: Snippet<[T]>;
+
+		/**
+		 * Renders an icon from its name. If you do not set it, the controls show no icons.
+		 */
+		icon?: Snippet<[WorkspaceIcon]>;
+
+		/**
+		 * Renders the toolbar of each group. The second argument renders the default buttons.
+		 */
+		toolbar?: Snippet<[ToolbarContext<T>, Snippet]>;
+
+		/**
+		 * Renders in the docked area when no group is docked.
+		 */
+		empty?: Snippet;
 	}
 
 	let {
-		model = $bindable(),
-		defaultModel,
-		onModelChange,
-		disabled,
-		disableReorder,
-		disableDrop,
-		copyTab,
-		copyTabset,
-		dragGroup,
-		disableDragBetweenApps,
-		dragSourceInfo,
-		acceptExternalDrop,
-		tabRemovalSelectionBehavior,
-		controller: givenController,
+		class: className,
+		classes,
+		layout = $bindable(),
+		defaultLayout,
+		menu = true,
+		controller,
+		headerSize = 34,
+		floating = true,
+		popouts = true,
+		snapThreshold = 10,
+		messages,
+		acceptExternal,
+		onLayoutChange,
+		onLayoutCommit,
+		onExternalDrop,
+		onTabContextMenu,
 		content,
 		tab,
+		icon,
 		toolbar,
 		empty,
-		dragPreview,
-		tabsetDragPreview,
-		tabPlacement = "top",
-		hiddenTabBehavior = "keep-mounted",
-		lazyTabContent = false,
-		serverRenderTabContent = false,
-		debug,
-		...props
-	}: WorkspaceProps = $props();
+		...rest
+	}: Props = $props();
 
-	const instanceId = $props.id();
-	const id = $derived((props.id as string | undefined) ?? instanceId);
-	const defaultController = createWorkspaceController();
-	const controller = $derived(givenController ?? defaultController);
+	const id = $props.id();
 
-	const handle = usePrimitive(workspace, () => ({
-		id: instanceId,
-		model,
-		defaultModel,
-		onModelChange: (next, details) => {
-			onModelChange?.(next, details);
+	function initial() {
+		return defaultLayout ?? createLayout<T>({ tabs: [] });
+	}
 
-			// Only a model the parent passes is written back: assigning one to an unbound prop
-			// makes Svelte proxy it, and models are compared by identity.
-			if (!details.canceled && model !== undefined) {
-				model = next;
-			}
+	let fallback = $state.raw<WorkspaceLayout<T>>(initial());
+
+	function current() {
+		return layout ?? fallback;
+	}
+
+	const dock = new DockContext<T>(id, () => ({
+		layout: current,
+		setLayout: (next) => {
+			fallback = next;
+			layout = next;
 		},
-		disabled,
-		disableReorder,
-		disableDrop,
-		copyTab,
-		copyTabset,
-		dragGroup,
-		disableDragBetweenApps,
-		dragSourceInfo,
-		tabRemovalSelectionBehavior,
-		controller,
-		debug,
+		onLayoutChange,
+		onLayoutCommit,
+		onExternalDrop,
+		acceptExternal,
+		onTabContextMenu,
+		headerSize,
+		floating,
+		popouts,
+		snapThreshold,
+		messages: {
+			...defaultMessages,
+			...messages,
+		},
+		tab,
+		icon,
+		toolbar,
+		menu,
+		classes,
 	}));
 
-	setContext(workspace, handle);
+	setDock(dock);
 
-	const tabLists = new TabLists();
-	const view = new WorkspaceView(handle, tabLists, () => ({
-		id,
-		tabPlacement,
-		hiddenTabBehavior,
-		lazyTabContent,
-		serverRenderTabContent,
-		dragGroup,
-		disableDragBetweenApps: disableDragBetweenApps ?? false,
-		dragSourceInfo,
-		snippets: { content, tab, toolbar, empty },
-		controller,
-	}));
+	$effect(() => controller?.connect(dock));
 
-	setView(view);
+	const maximized = $derived.by(() => {
+		const mId = dock.layout.maximized;
+		const location = mId ? findStack(dock.layout, mId) : undefined;
 
-	handle.api.internal.setDom({
-		isRightToLeft: () => isRightToLeft(view.root ?? null),
-		defaultFloatingRect: (tabsetId, rect) =>
-			getDefaultFloatingRect(
-				view.layout ?? null,
-				tabsetId ? view.tabsets.get(tabsetId)?.tabset : undefined,
-				rect,
-			),
-		startExternalDrag: (event, options) =>
-			view.drag.startNew(event, options.tab, options.preview),
-		tabLists,
+		return location?.container.type === "dock" ? location.stack : null;
 	});
 
-	$effect(() => () => {
-		view.drag.cancel();
-		handle.api.internal.setDom(undefined);
-	});
+	const tabIds = $derived(Object.keys(dock.layout.tabs));
 
-	$effect(() => {
-		if (!dragGroup || !view.root) {
-			return;
-		}
-
-		const stopDrops = bindNativeDrop(view, dragGroup);
-		const leave = disableDragBetweenApps ? () => {} : joinChannel();
-
-		return () => {
-			stopDrops();
-			leave();
-		};
-	});
-
-	const acceptsExternal = $derived(!!acceptExternalDrop);
-
-	$effect(() => {
-		if (!acceptsExternal || !view.root) {
-			return;
-		}
-
-		return bindExternalDrop(view, () => acceptExternalDrop);
-	});
-
-	$effect(() => {
-		const win = view.root?.ownerDocument.defaultView;
-		if (!win) {
-			return;
-		}
-
-		function resized() {
-			view.viewport += 1;
-		}
-
-		win.addEventListener("resize", resized);
-
-		return () => win.removeEventListener("resize", resized);
-	});
-
-	const root = usePart(handle, "root");
-	const maximized = $derived(
-		view.model.maximizedTabsetId
-			? findTabset(view.model, view.model.maximizedTabsetId)
-			: undefined,
-	);
-
-	// The overlay's parts still read their tabset while it closes, so they keep the last one.
-	let lastMaximized = $state.raw<TabsetNode>();
+	let locations = new Map<string, string>();
 
 	$effect.pre(() => {
-		if (maximized) {
-			lastMaximized = maximized;
+		const next = tabLocations(dock.layout);
+
+		for (const [tabId, where] of locations) {
+			if (next.get(tabId) !== where) {
+				dock.content.park(tabId);
+			}
 		}
-	});
 
-	// Each tab's content mounts once into a host of its own, which moves to the
-	// panels of whichever tabset shows the tab, so moving a tab keeps its state.
-	const contexts = getAllContexts();
-	const hosts = new Map<string, TabHost>();
-	let parking = $state<HTMLElement>();
-
-	$effect(() => {
-		view.hydrated = true;
+		locations = next;
 	});
 
 	$effect(() => {
-		if (!parking || !view.hydrated) {
-			return;
-		}
-
-		const doc = parking.ownerDocument;
-		const tabs = view.index.tabsById;
-
-		for (const [tabId, entry] of hosts) {
-			if (tabs.has(tabId)) {
-				continue;
-			}
-
-			void unmount(entry.app);
-			entry.host.remove();
-			hosts.delete(tabId);
-		}
-
-		for (const tabId of tabs.keys()) {
-			let entry = hosts.get(tabId);
-			if (!entry) {
-				const host = doc.createElement("div");
-				host.setAttribute("data-tab-host", "");
-
-				const app = mount(TabContent, {
-					target: host,
-					props: { tabId, view },
-					context: new Map(contexts),
-				});
-
-				entry = { host, app };
-				hosts.set(tabId, entry);
-			}
-
-			const tabset = view.index.tabsetsByTabId.get(tabId);
-			const target = (tabset && view.tabsets.get(tabset.id)?.panels) || parking;
-			if (entry.host.parentNode !== target) {
-				place(target, entry.host);
-			}
-
-			entry.host.style.display = tabset?.selectedId === tabId ? "contents" : "none";
-		}
+		tabLocations(dock.layout);
+		dock.content.restore();
 	});
 
-	$effect(() => () => {
-		for (const { app, host } of hosts.values()) {
-			void unmount(app);
-			host.remove();
-		}
-
-		hosts.clear();
-	});
-
-	/**
-	 * Set as an attribute, so styles and older engines without the property see
-	 * it too.
-	 */
-	function inert(on: boolean) {
-		return (el: HTMLElement) => {
-			el.toggleAttribute("inert", on);
-		};
-	}
-
-	function place(target: HTMLElement, host: HTMLElement) {
-		const moveBefore = (target as HTMLElement & MoveBefore).moveBefore;
-		if (moveBefore && host.isConnected && target.isConnected) {
-			try {
-				moveBefore.call(target, host, null);
-				return;
-			} catch {
-				// moveBefore refuses moves between documents; appendChild still works.
-			}
-		}
-
-		target.append(host);
-	}
-
-	const rootKey = createAttachmentKey();
-
-	function trackRoot(el: HTMLElement) {
-		view.root = el;
+	function attachRoot(el: HTMLElement) {
+		dock.root = el;
 
 		return () => {
-			if (view.root === el) {
-				view.root = undefined;
+			if (dock.root === el) {
+				dock.root = null;
 			}
 		};
 	}
-
-	function trackPreview(el: HTMLElement) {
-		view.drag.preview = el;
-
-		return () => {
-			if (view.drag.preview === el) {
-				view.drag.preview = null;
-			}
-		};
-	}
-
-	function trackLayout(el: HTMLElement) {
-		view.layout = el;
-
-		return () => {
-			if (view.layout === el) {
-				view.layout = undefined;
-			}
-		};
-	}
-
-	let indicator = $state<HTMLElement>();
-	let insets = $state.raw<DropIndicatorInsets>();
-	const target = $derived(view.drag.target);
-	const region = $derived(target && "region" in target ? target.region : undefined);
-	const edge = $derived(target && "edge" in target ? target.edge : undefined);
-
-	$effect(() => {
-		const container = indicator;
-		if (!container || !target) {
-			return;
-		}
-
-		const element = edge
-			? view.layout
-			: region && "tabsetId" in target
-				? view.tabsets.get(target.tabsetId)?.panels
-				: undefined;
-		const side = edge ?? region;
-		if (!element || !side) {
-			return;
-		}
-
-		const fraction = edge
-			? getWorkspaceEdgeShare(
-					view.model,
-					edge,
-					view.drag.isCopy ? undefined : (view.drag.source ?? undefined),
-					isRightToLeft(view.root ?? null),
-				)
-			: undefined;
-
-		const measure = () => {
-			if (element.isConnected) {
-				insets = measureDropIndicatorInsets(container, element, side, fraction);
-			}
-		};
-
-		measure();
-
-		const observer = new ResizeObserver(measure);
-		observer.observe(container);
-		observer.observe(element);
-
-		return () => observer.disconnect();
-	});
-
-	const previewText = $derived.by(() => {
-		const { source, newTab } = view.drag;
-		if (newTab) {
-			return newTab.preview ?? newTab.tab.title ?? newTab.tab.id;
-		}
-
-		if (source?.type === "tab") {
-			const dragged = view.index.tabsById.get(source.tabId);
-			return dragged?.title ?? source.tabId;
-		}
-
-		if (source?.type === "tabset") {
-			const tabset = findTabset(view.model, source.tabsetId);
-			const selected =
-				tabset?.tabs.find((each) => each.id === tabset.selectedId) ?? tabset?.tabs[0];
-			if (!selected) {
-				return source.tabsetId;
-			}
-
-			const more = (tabset?.tabs.length ?? 1) - 1;
-
-			return `${selected.title ?? selected.id}${more > 0 ? ` (+${more})` : ""}`;
-		}
-
-		return "";
-	});
 </script>
 
-{#snippet body()}
+<div
+	{...rest}
+	class={className}
+	role="presentation"
+	data-dock-workspace={id}
+	data-dragging={dock.drag.source ? "" : undefined}
+	onkeydown={dock.keydown}
+	ondragover={dock.dragover}
+	ondragleave={dock.dragleave}
+	ondrop={dock.dropExternal}
+	style:--dock-header-size="{headerSize}px"
+	style:position="relative"
+	style:display="flex"
+	style:overflow="hidden"
+	style:min-width="0"
+	style:min-height="0"
+	style:user-select={dock.drag.source ? "none" : undefined}
+	{@attach attachRoot}
+>
 	<div
-		data-workspace-layout
-		style="height: 100%; width: 100%"
-		{@attach inert(!!maximized)}
-		{@attach trackLayout}
+		data-dock-area
+		style:display="flex"
+		style:flex="1"
+		style:min-width="0"
+		style:min-height="0"
 	>
-		<WorkspaceNode node={view.model.root} parent={undefined} />
+		{#if maximized}
+			<DockStack stack={maximized} container={{ type: "dock" }} maximized />
+		{:else if dock.layout.root?.type === "split"}
+			<DockSplit split={dock.layout.root} />
+		{:else if dock.layout.root}
+			<DockStack stack={dock.layout.root} container={{ type: "dock" }} />
+		{:else}
+			{@render empty?.()}
+		{/if}
 	</div>
-	{#if maximized}
-		<div data-workspace-maximized style="position: absolute; inset: 0; z-index: 1">
-			<TabsetView tabset={maximized ?? lastMaximized!} parent={undefined} overlay />
-		</div>
-	{/if}
-	{#if view.model.floating?.length}
+
+	{#if floating}
 		<FloatingLayer />
 	{/if}
-	<div data-workspace-tab-host-parking style="display: none" bind:this={parking}></div>
-	{#if view.drag.active || view.drag.external}
-		<div
-			style="position: absolute; inset: 0; pointer-events: none; z-index: 1"
-			bind:this={indicator}
-		>
-			<div
-				data-drop-indicator=""
-				data-region={region}
-				data-edge={edge}
-				data-drag-copy={view.drag.isCopy ? "" : undefined}
-				style:position="absolute"
-				style:pointer-events="none"
-				style:opacity={region || edge ? undefined : "0"}
-				style:left={insets ? `${insets.left}px` : undefined}
-				style:top={insets ? `${insets.top}px` : undefined}
-				style:right={insets ? `${insets.right}px` : undefined}
-				style:bottom={insets ? `${insets.bottom}px` : undefined}
-			></div>
-		</div>
-	{/if}
-	{#if view.drag.active}
-		<div
-			data-drag-preview=""
-			data-drag-type={view.drag.source?.type ?? "tab"}
-			data-drag-copy={view.drag.isCopy ? "" : undefined}
-			style="position: fixed; left: 0; top: 0; pointer-events: none; z-index: 2"
-			{@attach trackPreview}
-		>
-			{#if view.drag.source?.type === "tabset" && tabsetDragPreview}
-				{@const dragged = findTabset(view.model, view.drag.source.tabsetId)}
-				{#if dragged}{@render tabsetDragPreview(dragged, { isCopy: view.drag.isCopy })}{/if}
-			{:else if view.drag.source?.type === "tab" && dragPreview}
-				{@const dragged = view.index.tabsById.get(view.drag.source.tabId)}
-				{#if dragged}{@render dragPreview(dragged, { isCopy: view.drag.isCopy })}{/if}
-			{:else}
-				{previewText}
-			{/if}
-		</div>
-	{/if}
-{/snippet}
 
-{#if root.present}
-	<Part
-		tag="div"
-		part={root}
-		props={{
-			...props,
-			id,
-			style: `position: relative; ${props.style ?? ""}`,
-			children: body,
-			[rootKey]: trackRoot,
-		}}
-	/>
-{/if}
+	{#each dock.layout.popouts as popout (popout.id)}
+		<PopoutWindow {popout} />
+	{/each}
+
+	<DropIndicator view="main" />
+
+	<div data-dock-parking hidden {@attach dock.content.parking}>
+		<span hidden></span>
+
+		{#each tabIds as tabId (tabId)}
+			<div
+				data-dock-content={tabId}
+				style:display="contents"
+				{@attach dock.content.content(tabId)}
+			>
+				{@render content(dock.layout.tabs[tabId])}
+			</div>
+		{/each}
+	</div>
+</div>

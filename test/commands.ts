@@ -1,44 +1,35 @@
 import type { BrowserCommand } from "vite-plus/test/node";
 
-type MouseAction = "move" | "down" | "up";
-
-const mouse: BrowserCommand<[action: MouseAction, x?: number, y?: number]> = async (
-	context,
-	action,
-	x = 0,
-	y = 0,
-) => {
-	if (context.provider.name !== "playwright") {
-		throw new Error("mouse needs Playwright");
-	}
-
+async function frameOffset(context: Parameters<BrowserCommand>[0]) {
 	const frame = await context.frame();
 	const box = await (await frame.frameElement()).boundingBox();
+	return { x: box?.x ?? 0, y: box?.y ?? 0 };
+}
 
-	const left = box?.x ?? 0;
-	const top = box?.y ?? 0;
-
-	const { mouse } = context.page;
-
-	if (action === "move") {
-		await mouse.move(left + x, top + y, { steps: 4 });
-	} else if (action === "down") {
-		await mouse.down();
-	} else {
-		await mouse.up();
-	}
+const mouseMove: BrowserCommand<[x: number, y: number, steps?: number]> = async (
+	context,
+	x,
+	y,
+	steps = 8,
+) => {
+	const offset = await frameOffset(context);
+	await context.page.mouse.move(offset.x + x, offset.y + y, { steps });
 };
 
-const key: BrowserCommand<[action: "down" | "up", key: string]> = async (context, action, name) => {
-	if (context.provider.name !== "playwright") {
-		throw new Error("key needs Playwright");
-	}
-
-	if (action === "down") {
-		await context.page.keyboard.down(name);
-	} else {
-		await context.page.keyboard.up(name);
-	}
+const mouseDown: BrowserCommand = async (context) => {
+	await context.page.mouse.down();
 };
 
-export const commands = { mouse, key };
+const mouseUp: BrowserCommand = async (context) => {
+	await context.page.mouse.up();
+};
+
+const keyDown: BrowserCommand<[key: string]> = async (context, key) => {
+	await context.page.keyboard.down(key);
+};
+
+const keyUp: BrowserCommand<[key: string]> = async (context, key) => {
+	await context.page.keyboard.up(key);
+};
+
+export const commands = { mouseMove, mouseDown, mouseUp, keyDown, keyUp };
