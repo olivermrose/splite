@@ -30,6 +30,7 @@ export default defineConfig({
 					name: "browser",
 					include: ["{src,test}/**/*.browser.test.ts"],
 					setupFiles: ["./test/browser-setup.ts"],
+					css: { include: [/src\/routes\/demo\//] },
 					browser: {
 						enabled: true,
 						headless: true,
