@@ -19,7 +19,7 @@ export class Files {
 
 	public constructor(initial: Record<string, string> = sampleFiles()) {
 		for (const [path, text] of Object.entries(initial)) {
-			this.#files.set(normalizePath(path), text);
+			this.write(path, text);
 		}
 	}
 
@@ -36,7 +36,7 @@ export class Files {
 	}
 
 	public write(path: string, text: string) {
-		this.#files.set(normalizePath(path), text);
+		this.#files.set(normalizePath(path), text.replace(/\r\n?/g, "\n"));
 	}
 
 	public remove(path: string) {
