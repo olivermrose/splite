@@ -12,6 +12,7 @@
 	import Editor from "./Editor.svelte";
 	import Explorer from "./Explorer.svelte";
 	import { Files } from "./files.svelte.js";
+	import Icon from "./Icon.svelte";
 	import Preview from "./Preview.svelte";
 	import Terminal from "./Terminal.svelte";
 	import { activeFiles, demoLayout, fileId, fileTab, placement } from "./workspace.js";
@@ -102,6 +103,7 @@
 			Go to terminal
 		</ToolbarButton>
 		<ToolbarButton class="demo-button" onclick={reset}>Reset layout</ToolbarButton>
+
 		<span class="demo-tip">
 			F6 cycles groups · Shift+F10 opens a tab's menu · drop files anywhere
 		</span>
@@ -128,6 +130,10 @@
 			{:else if tab.kind === "terminal"}
 				<Terminal shell={{ files, open, close }} />
 			{/if}
+		{/snippet}
+
+		{#snippet icon(name)}
+			<Icon {name} size={name === "close" ? 14 : 16} />
 		{/snippet}
 
 		{#snippet empty()}

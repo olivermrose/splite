@@ -11,6 +11,8 @@
 
 	import type { Files } from "./files.svelte.js";
 
+	import Icon from "./Icon.svelte";
+
 	interface Props {
 		files: Files;
 		current: string | null;
@@ -27,9 +29,13 @@
 		<TreeItem class="explorer-item" value={item.value} branch={!!item.children}>
 			<TreeItemLabel class="explorer-row">
 				{#if item.children}
-					<TreeItemIndicator class="explorer-chevron" />
+					<TreeItemIndicator class="explorer-chevron">
+						<Icon name="chevron" size={14} />
+					</TreeItemIndicator>
 				{:else}
-					<span class="explorer-file" aria-hidden="true"></span>
+					<span class="explorer-file">
+						<Icon name="file" size={14} />
+					</span>
 				{/if}
 
 				<span class="explorer-name">{item.label}</span>
