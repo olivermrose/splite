@@ -1,6 +1,7 @@
 engineStrict: true
 allowBuilds:
   esbuild: true
+  workerd: true
 catalog:
   vite: npm:@voidzero-dev/vite-plus-core@8.3.8000
   vite-plus: 1.7.0

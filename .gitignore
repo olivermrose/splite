@@ -26,3 +26,6 @@ vite.config.ts.timestamp-*
 
 # Vitest browser-mode failure screenshots
 .vitest
+
+.dev.vars*
+!.dev.vars.example
