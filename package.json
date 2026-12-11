@@ -80,5 +80,6 @@
 	},
 	"peerDependencies": {
 		"svelte": "^5.0.0"
-	}
+	},
+	"packageManager": "pnpm@12.28.0"
 }
