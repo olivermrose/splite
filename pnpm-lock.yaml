@@ -20,6 +20,13 @@ importers:
 
   .:
     dependencies:
+      '@ui-sdk/core':
+        specifier: 0.1.0-beta.24
+        version: 0.1.0-beta.24
+      '@ui-sdk/svelte':
+        specifier: 0.1.0-beta.24
+        version: 0.1.0-beta.24(@ui-sdk/core@0.1.0-beta.24)(svelte@5.59.1(@typescript-eslint/types@8.75.0))
+    devDependencies:
       '@fontsource-variable/stack-sans-notch':
         specifier: ^5.3.0
         version: 5.3.1
@@ -29,13 +36,6 @@ importers:
       '@fontsource/space-mono':
         specifier: ^5.3.0
         version: 5.3.1
-      '@ui-sdk/core':
-        specifier: 0.1.0-beta.24
-        version: 0.1.0-beta.24
-      '@ui-sdk/svelte':
-        specifier: 0.1.0-beta.24
-        version: 0.1.0-beta.24(@ui-sdk/core@0.1.0-beta.24)(svelte@5.59.1(@typescript-eslint/types@8.75.0))
-    devDependencies:
       '@mdsvex/plugin-code-blocks':
         specifier: ^0.1.1
         version: 0.1.1(mdsvex@1.2.0(@voidzero-dev/vite-plus-core@8.3.8000(@types/node@26.6.7)(jiti@2.7.0)(publint@0.3.25)(typescript@6.0.3))(svelte@5.59.1(@typescript-eslint/types@8.75.0)))(svelte@5.59.1(@typescript-eslint/types@8.75.0))
