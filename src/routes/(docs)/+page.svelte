@@ -3,10 +3,11 @@
 	import { untrack } from "svelte";
 	import { MediaQuery } from "svelte/reactivity";
 
+	import type { Collection } from "#docs/sections.ts";
 	import type { DockTab, WorkspaceLayout } from "#lib";
 
 	import WorkspaceIcon from "#docs/components/WorkspaceIcon.svelte";
-	import { sections } from "#docs/sections.ts";
+	import { collections } from "#docs/sections.ts";
 	import { createLayout, split, stack, ToolbarToggle, Workspace } from "#lib";
 
 	const managers = ["pnpm", "npm", "yarn", "bun"];
@@ -14,8 +15,9 @@
 	const tabSnippets: Record<string, Snippet> = {
 		splite: spliteTab,
 		layout: layoutTab,
-		docs: docsTab,
 	};
+
+	const collectionTabs: Collection[] = ["docs", "api"];
 
 	const lg = new MediaQuery("(width >= 64rem)");
 
@@ -50,6 +52,7 @@
 			tab("layout", "Layout"),
 			...installs,
 			tab("docs", "Docs"),
+			tab("api", "API"),
 		];
 
 		if (!wide) {
@@ -57,7 +60,10 @@
 				tabs,
 				root: split(
 					"vertical",
-					[stack(["splite", "layout"], { id: "top" }), stack(["docs"], { id: "bottom" })],
+					[
+						stack(["splite", "layout"], { id: "top" }),
+						stack(collectionTabs, { id: "bottom" }),
+					],
 					[50, 50],
 					"root",
 				),
@@ -78,7 +84,7 @@
 								installs.map(({ id }) => id),
 								{ id: "install-group" },
 							),
-							stack(["docs"], { id: "docs-group" }),
+							stack(collectionTabs, { id: "docs-group" }),
 						],
 						[44, 24, 32],
 						"right",
@@ -159,10 +165,10 @@
 	</div>
 {/snippet}
 
-{#snippet docsTab()}
+{#snippet collectionTab(collection: Collection)}
 	<div class="flex h-full flex-col gap-4 overflow-auto p-6">
 		<ol class="grid gap-x-6 sm:grid-cols-2">
-			{#each sections as section, i (section.slug)}
+			{#each collections[collection] as section, i (section.slug)}
 				<li>
 					<a
 						class={[
@@ -170,7 +176,7 @@
 							i === 0 && "pt-0",
 							i === 1 && "sm:pt-0",
 						]}
-						href="/docs/{section.slug}"
+						href="/{collection}/{section.slug}"
 					>
 						<span class="tabular-nums">{section.number}</span>
 						<span class="decoration-red group-hover:underline">{section.title}</span>
@@ -186,6 +192,8 @@
 		{#snippet content(tab)}
 			{#if tabSnippets[tab.id]}
 				{@render tabSnippets[tab.id]()}
+			{:else if collectionTabs.includes(tab.id as Collection)}
+				{@render collectionTab(tab.id as Collection)}
 			{:else}
 				{@render installTab(tab.title)}
 			{/if}
