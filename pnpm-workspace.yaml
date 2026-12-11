@@ -9,6 +9,8 @@ overrides:
 permissions:
   "@ui-sdk/core":
     skills: true
+  workerd:
+    build: true
 skills:
   dirs:
     - .claude/skills

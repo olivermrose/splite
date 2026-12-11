@@ -2,7 +2,7 @@ import { code_blocks } from "@mdsvex/plugin-code-blocks";
 import { toc } from "@mdsvex/plugin-toc";
 import { oxfmt } from "@olivermrose/config/oxfmt";
 import { oxlint } from "@olivermrose/config/oxlint";
-import adapter from "@sveltejs/adapter-auto";
+import adapter from "@sveltejs/adapter-cloudflare";
 import { sveltekit } from "@sveltejs/kit/vite";
 import tailwind from "@tailwindcss/vite";
 import { svelteTesting } from "@testing-library/svelte/vite";
