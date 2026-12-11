@@ -1,4 +1,210 @@
 ---
 order: 20
 title: The Layout
+description: The layout is a plain object that contains the full state of a workspace. Learn its shape, how to make it, how to change it from your code, and how to save it.
 ---
+
+import Demo from "#docs/components/Demo.svelte";
+
+## The Shape of a Layout
+
+A `WorkspaceLayout` has five properties:
+
+- `root` is the docked tree. It is a group, a split, or `null` when no group is docked.
+- `floating` contains the [floating windows](/docs/floats), from bottom to top.
+- `popouts` contains the groups in [browser windows](/docs/popouts).
+- `maximized` is the id of the docked group that fills the workspace, or `null`.
+- `tabs` contains the data of each tab, by tab id.
+
+The tree and the windows refer to tabs by id only. The data of each tab is in `tabs`, so a tab can move to a different group without a change to its data.
+
+Drag the tabs and the resize handles in this demo, and watch the layout change:
+
+<Demo showLayout label="Layout example" />
+
+## Groups
+
+A group has the type `"stack"`. It shows one tab at a time.
+
+- `id` is the unique id of the group.
+- `tabs` contains the ids of the tabs in the group, in display order.
+- `active` is the id of the tab that the group shows. The value is `null` only when the group has no tabs.
+- `title` is the accessible label of the group. It is optional.
+- `collapsed` is `true` when the group shows only its header. Only a docked group in a split can collapse.
+
+If a group has no `title`, splite uses the `group` message, for example "Group 1". Give each group a `title` that tells users what the group contains. Screen readers announce the title, and the group menu shows it in the **Move to** list.
+
+## Splits
+
+A split divides its area between two or more children.
+
+- `id` is the unique id of the split.
+- `orientation` is `"horizontal"` or `"vertical"`. A horizontal split puts its children in a row. A vertical split puts its children in a column.
+- `children` contains the groups and the splits in the split, in display order.
+- `sizes` contains the size of each child as a percentage of the split. The sum of the sizes is 100.
+
+## Make a Layout
+
+`createLayout` makes a valid layout from a simple description. Use `stack` to make a group and `split` to make a split.
+
+```ts title="layout.ts"
+import { createLayout, split, stack } from "splite";
+
+export const defaultLayout = createLayout({
+	tabs: [
+		{ id: "files", title: "Files" },
+		{ id: "editor", title: "Editor" },
+		{ id: "terminal", title: "Terminal" },
+		{ id: "outline", title: "Outline" },
+	],
+	root: split(
+		"horizontal",
+		[
+			stack(["files"], { id: "sidebar", title: "Sidebar" }),
+			split(
+				"vertical",
+				[stack(["editor"], { id: "main", title: "Editor" }), stack(["terminal"], { title: "Panel" })],
+				[70, 30],
+			),
+		],
+		[25, 75],
+	),
+	floating: [
+		{
+			stack: stack(["outline"], { title: "Outline" }),
+			rect: { x: 40, y: 40, width: 280, height: 320 },
+		},
+	],
+});
+```
+
+`stack` takes the tab ids and these options: `id`, `active`, `title`, and `collapsed`. If you do not set `active`, the first tab is active.
+
+`split` takes the orientation, the children, the sizes, and an id. If you do not give the sizes, each child gets the same size.
+
+`createLayout` gives an id to each group, split, and window that has no id. Give an id to the nodes that your code refers to, for example a group that gets new tabs.
+
+## Change the Layout
+
+Each change makes a new layout object. splite does not change the old object. A node that does not change keeps the same object, so you can compare nodes with `===`.
+
+To change the layout from your code, you can use a [controller](/docs/getting-started#external-control) or the layout functions. The layout functions do not change the workspace. Each function takes a layout and returns a new layout. Use them with `bind:layout`:
+
+```svelte title="App.svelte"
+<script>
+	import { addTab, closeTab, Workspace } from "splite";
+
+	let layout = $state.raw(defaultLayout);
+
+	function openLog() {
+		layout = addTab(
+			layout,
+			{ id: "log", title: "Log" },
+			{ type: "split", node: "main", side: "bottom", size: 0.3 },
+		);
+	}
+
+	function closeLog() {
+		layout = closeTab(layout, "log");
+	}
+</script>
+
+<Workspace bind:layout>
+	<!-- … -->
+</Workspace>
+```
+
+When you set the layout yourself, splite does not call `onLayoutChange` or `onLayoutCommit`, and it does not announce the change. A controller does these things, and it also obeys `closable`, `floatable`, and `popoutable`. Use a controller for a change that the user starts, for example from a menu.
+
+These functions change a layout:
+
+- `addTab`, `closeTab`, `activateTab`, `moveTab`, and `moveTabBy` change tabs.
+- `moveStack` moves a group with all its tabs.
+- `setSizes` sets the sizes of a split.
+- `setCollapsed` and `setMaximized` change the state of a docked group. `setCollapsed` changes only the layout data, not the sizes of the panels. To collapse a group in a workspace, use `controller.toggleCollapsed`.
+- `setWindowRect`, `raiseWindow`, `raiseStack`, and `dockWindow` change windows.
+
+These functions find items in a layout:
+
+- `findTab` finds the group that contains a tab.
+- `findStack` finds a group in the docked tree or in a window.
+- `findNode` finds a node in the docked tree and the split that contains it.
+- `stacks` gets each group and its location. Docked groups come first, then the groups in floating windows, and then the groups in browser windows.
+- `dockedStacks` gets the groups in the docked tree.
+- `walk` gets each node in a tree.
+
+## Targets
+
+A target tells a function or a controller method where to put a tab or a group. There are four types of target:
+
+- `{ type: "stack", stack, index? }` puts the tabs in the group `stack`, at position `index`. The default position is the end.
+- `{ type: "split", node, side, size? }` puts a new group at the `side` of the docked node `node`. `side` is `"left"`, `"right"`, `"top"`, or `"bottom"`. `size` is the part of the area that the new group gets, from 0.1 to 0.9. The default is 0.5.
+- `{ type: "float", rect }` puts the tabs in a new floating window. `rect` is relative to the workspace element.
+- `{ type: "popout", rect? }` puts the tabs in a new browser window. `rect` is in screen pixels.
+
+## Monitor Changes
+
+splite calls `onLayoutChange` before each change, and `onLayoutCommit` after each change is complete. `details.reason` tells you the cause of the change:
+
+- `activate`: a tab became the active tab of its group.
+- `add`: a tab came into the workspace.
+- `close`: one or more tabs closed.
+- `move`: a tab or a group moved.
+- `resize`: the user changed the size of a split or a floating window.
+- `collapse`: a group collapsed or expanded.
+- `maximize`: a group started or stopped filling the workspace.
+- `float`: a tab or a group moved into a floating window.
+- `popout`: a tab or a group moved into a browser window.
+- `dock`: a window moved back into the docked layout.
+- `external-drop`: the user dropped data from outside the workspace.
+- `imperative`: the workspace changed the layout to match the screen, for example when a floating window moved to the top.
+
+`details.source` tells you the type of input that caused the change, and `details.event` is the DOM event, if there is one. Call `details.cancel()` in `onLayoutChange` to stop the change.
+
+```svelte title="App.svelte"
+<Workspace
+	bind:layout
+	onLayoutChange={(next, details) => {
+		// Floating windows are too small to use on a narrow screen.
+		if (details.reason === "float" && innerWidth < 800) {
+			details.cancel();
+		}
+	}}
+>
+```
+
+## Save and Restore
+
+The layout is plain data, so you can save it as JSON. Save the layout in `onLayoutCommit`. splite does not call `onLayoutCommit` for each step of a resize, only when the user releases the handle.
+
+```svelte title="App.svelte"
+<script>
+	import { normalize, Workspace } from "splite";
+
+	const saved = localStorage.getItem("layout");
+	let layout = $state.raw(saved ? normalize(JSON.parse(saved)) : defaultLayout);
+</script>
+
+<Workspace
+	bind:layout
+	onLayoutCommit={(next) => localStorage.setItem("layout", JSON.stringify(next))}
+>
+	<!-- … -->
+</Workspace>
+```
+
+`normalize` corrects a layout that does not obey the rules of a workspace. Use it on a layout that comes from storage. It does these things:
+
+- removes tab ids that are duplicates, or that are not in `tabs`
+- sets `active` to the first tab of a group if `active` is not a tab in that group
+- removes groups and splits that have no tabs
+- replaces a split that has one child with that child
+- merges a split into its parent when the two have the same orientation
+- adjusts the sizes of each split so that their sum is 100
+- expands a group that cannot collapse, for example the root group
+- removes the data of each tab that no group contains
+- sets `maximized` to `null` if that group is not docked, or if the root is a group
+
+:::note[Tab data]
+splite saves all the data of each tab with the layout. Keep the tab data small and serializable, for example a path or an id. Keep large values and functions in your own state, and find them with the tab id.
+:::

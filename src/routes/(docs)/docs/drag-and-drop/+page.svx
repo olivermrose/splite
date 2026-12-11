@@ -1,4 +1,126 @@
 ---
 order: 40
 title: Drag and Drop
+description: Users drag tabs and groups to change the layout, and they can drag files and other data into the workspace from outside it. Learn where a drop goes, how to show the drop location, and how to limit what users can drag.
 ---
+
+## Drag a Tab
+
+Users drag a tab by its title. The drag starts when the pointer moves a short distance with the button pressed. A copy of the tab follows the pointer, and splite shows where the tab will go. Press `Escape` to cancel the drag.
+
+The drop location depends on the position of the pointer:
+
+- **On a tab list**: the tab goes into that group, at the position of the pointer.
+- **In the center of a group**: the tab goes into that group, at the end.
+- **Near an edge of a group**: the tab goes into a new group on that side. The new group gets half of the area. Each edge area is 28% of the width or the height of the group.
+- **Near an edge of the workspace**: in 24 pixels of an edge, the tab goes into a new group on that side of the full layout. The new group gets 30% of the area.
+- **Outside the workspace, in the browser window**: the tab goes into a new [floating window](/docs/floats).
+- **Outside the browser window**: the tab goes into a new [browser window](/docs/popouts).
+
+In a floating window, a browser window, or a maximized group, a drop on a group always goes into that group. Users cannot make a new group beside it.
+
+If a tab is the only tab in its group and the drop is not on a group, the full group moves. The group then keeps its id.
+
+## Drag a Group
+
+To move a group with all its tabs, users drag the empty area of its header, after the last tab. The drop locations are the same as for a tab. A drop on a different group puts all the tabs in that group.
+
+A maximized group cannot move, and neither can a group in a browser window. In a floating window, a drag on the header moves the window. Refer to [Floats](/docs/floats).
+
+## Use the Keyboard
+
+Users who do not use a pointer can move tabs and groups with the group menu. The menu has these commands:
+
+- **Move left** and **Move right** move the tab in its group.
+- **Split right** and **Split down** move the tab into a new group beside its group.
+- **Move to** moves the tab to a different group.
+- **Float** and **Open in new window** move the tab or the group into a window.
+
+`Alt+Shift+Left` and `Alt+Shift+Right` also move a tab in its group. Refer to [Tabs](/docs/tabs#the-tab-menu) to open the menu from the keyboard.
+
+## Show the Drop Location
+
+During a drag, splite shows an element with the `data-dock-indicator` attribute at the drop location. splite sets the position and the size of the element. Give it a color and a border:
+
+```css
+[data-dock-indicator] {
+	border: 2px solid var(--accent);
+	background: color-mix(in srgb, var(--accent) 15%, transparent);
+	transition:
+		left 90ms ease-out,
+		top 90ms ease-out,
+		width 90ms ease-out,
+		height 90ms ease-out;
+}
+
+/* A position in a tab list. */
+[data-dock-indicator][data-line] {
+	border: 0;
+	background: var(--accent);
+}
+
+[data-dock-indicator][data-target="float"] {
+	border-style: dashed;
+}
+```
+
+The indicator has these attributes:
+
+- `data-target` is the type of drop: `stack`, `split`, `float`, or `popout`.
+- `data-side` is the side of a new group: `left`, `right`, `top`, or `bottom`.
+- `data-line` is on the indicator when it shows a position in a tab list.
+
+The copy of the tab that follows the pointer has the `data-dock-preview` attribute. During a drag, the workspace element has the `data-dragging` attribute.
+
+## Limit Drag and Drop
+
+To keep a tab out of windows, set `floatable` or `popoutable` to `false` on the tab. A group that contains the tab also cannot move into a window. To turn off windows for the full workspace, set the `floating` or the `popouts` prop to `false`.
+
+To stop other moves, cancel the change in `onLayoutChange`. A drop has the reason `move`, `float`, or `popout`. In this example, the `sidebar` group cannot get more tabs:
+
+```svelte title="App.svelte"
+<script>
+	import { findStack, Workspace } from "splite";
+</script>
+
+<Workspace
+	bind:layout
+	onLayoutChange={(next, details) => {
+		const before = findStack(layout, "sidebar")?.stack.tabs.length ?? 0;
+		const after = findStack(next, "sidebar")?.stack.tabs.length ?? 0;
+
+		if (details.reason === "move" && after > before) {
+			details.cancel();
+		}
+	}}
+>
+```
+
+## Drop Data from Outside
+
+Users can drag data into the workspace from outside it, for example files from the desktop. To accept this data, use `onExternalDrop`. The function gets the `DataTransfer` and the drop target. It returns a tab, an array of tabs, or nothing. It can be async, for example to read a file before it makes the tab.
+
+In this example, each file becomes a tab. The files stay in a `Map`, and each tab has the name of its file:
+
+```svelte title="App.svelte"
+<Workspace
+	bind:layout
+	acceptExternal={(data) => data.types.includes("Files")}
+	onExternalDrop={(data) =>
+		[...data.files].map((file) => {
+			files.set(file.name, file);
+
+			return { id: `file:${file.name}`, title: file.name, name: file.name };
+		})}
+>
+```
+
+All the tabs go into one group at the drop location, and the first tab becomes active. Data from outside can go into a group, or into a new group beside a group or at the edge of the workspace. It cannot go into a new window. If the drop is not on one of these locations, the target is `null`, and the tabs go into the maximized group or the first docked group.
+
+`acceptExternal` tells splite during the drag whether to accept the data. During a drag, browsers let you read only `data.types`, not the data. If you do not give `acceptExternal`, splite accepts all data. A drop on a text field or other editable element does not go to splite.
+
+If you do not give `onExternalDrop`, the workspace does not accept data from outside.
+
+:::note[Large files]
+Do not put large data in the tab, because the tab data is a part of the layout. Keep the file in your own state, and put an id or a path in the tab.
+:::
