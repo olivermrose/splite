@@ -1,0 +1,86 @@
+---
+order: 40
+title: Reading
+description: Functions that find tabs, groups, and nodes in a layout. They do not change the layout.
+---
+
+```ts
+import { findTab } from "splite";
+
+const location = findTab(layout, "terminal");
+
+if (location?.container.type === "floating") {
+	// The terminal is in a floating window.
+}
+```
+
+## findTab
+
+```ts
+function findTab(layout: WorkspaceLayout, tab: string): StackLocation | undefined;
+```
+
+Finds the group that contains the tab `tab`. Returns `undefined` if no group contains it. Refer to [StackLocation](/api/layout-types#stacklocation).
+
+## findStack
+
+```ts
+function findStack(layout: WorkspaceLayout, id: string): StackLocation | undefined;
+```
+
+Finds the group with the ID `id`, in the docked layout or in a window. Returns `undefined` if no group has this ID.
+
+## findNode
+
+```ts
+function findNode(
+	layout: WorkspaceLayout,
+	id: string,
+): { node: LayoutNode; parent: SplitNode | null } | undefined;
+```
+
+Finds the docked group or split with the ID `id`, and the split that contains it. `parent` is `null` for the root node. Groups in windows are not in the docked tree, so this function does not find them. Use `findStack` for them.
+
+## stacks
+
+```ts
+function stacks(layout: WorkspaceLayout): Generator<StackLocation>;
+```
+
+Gets each group in a layout and its location. Docked groups come first, in tree order. Then come the groups in floating windows, and then the groups in browser windows.
+
+```ts
+const floatingTabs = [...stacks(layout)]
+	.filter(({ container }) => container.type === "floating")
+	.flatMap(({ stack }) => stack.tabs);
+```
+
+## dockedStacks
+
+```ts
+function dockedStacks(layout: WorkspaceLayout): StackNode[];
+```
+
+Returns the groups in the docked tree, in tree order. The result does not include the groups in windows.
+
+## walk
+
+```ts
+function walk(
+	node: LayoutNode | null,
+	ancestors?: SplitNode[],
+): Generator<{ node: LayoutNode; ancestors: SplitNode[] }>;
+```
+
+Gets each node in a tree. A parent comes before its children. Each result also gives the splits that contain the node, from the root down.
+
+**Parameters**
+
+- `node`: The root of the tree, for example `layout.root`.
+- `ancestors`: The splits that contain `node`. Usually you do not set this value.
+
+```ts
+for (const { node, ancestors } of walk(layout.root)) {
+	console.log(node.id, ancestors.length);
+}
+```

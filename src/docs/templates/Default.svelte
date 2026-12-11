@@ -15,7 +15,7 @@
 	import MobileNavigation from "#docs/components/MobileNavigation.svelte";
 	import SectionList from "#docs/components/SectionList.svelte";
 	import { ScrollSpy } from "#docs/scroll-spy.svelte.ts";
-	import { sections, findSection } from "#docs/sections.ts";
+	import { collections, collectionOf, findSection } from "#docs/sections.ts";
 
 	interface Props extends DocMetadata {
 		children?: Snippet;
@@ -24,6 +24,10 @@
 	const { title, description, plugin_data: plugins, children }: Props = $props();
 
 	const spy = new ScrollSpy(() => plugins?.toc?.headings.map((heading) => heading.id) ?? []);
+
+	const collection = $derived(collectionOf(page.url.pathname));
+	const sections = $derived(collections[collection]);
+	const navLabel = $derived(collection === "api" ? "Reference" : "Documentation");
 
 	const section = $derived(findSection(page.url.pathname));
 	const index = $derived(section ? sections.indexOf(section) : -1);
@@ -78,13 +82,13 @@
 
 <Header />
 
-<MobileNavigation {section} active={spy.current} />
+<MobileNavigation {sections} {section} label={navLabel} active={spy.current} />
 
 <main class="px-5 lg:grid lg:grid-cols-24 lg:gap-x-gutter lg:px-0">
 	<aside
 		class="sticky top-0 hidden h-dvh self-start overflow-y-auto border-r border-ink lg:col-span-6 lg:block"
 	>
-		<nav class="flex min-h-full flex-col" aria-label="Documentation">
+		<nav class="flex min-h-full flex-col" aria-label={navLabel}>
 			<SectionList {sections} current={section?.slug} active={spy.current} />
 		</nav>
 	</aside>

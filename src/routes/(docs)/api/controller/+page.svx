@@ -1,0 +1,155 @@
+---
+order: 10
+title: Controller
+description: A controller changes a workspace from outside it, for example from a menu bar or a keyboard shortcut.
+---
+
+## createWorkspaceController
+
+```ts
+function createWorkspaceController<T extends DockTab = DockTab>(): WorkspaceController<T>;
+```
+
+Makes a controller. Give it to the `controller` prop of `Workspace`. A controller connects to one workspace at a time.
+
+```svelte title="App.svelte"
+<script lang="ts">
+	import { Workspace, createWorkspaceController } from "splite";
+
+	const controller = createWorkspaceController();
+</script>
+
+<button onclick={() => controller.activate("console")}>Show console</button>
+
+<Workspace {controller} {defaultLayout}>
+	<!-- … -->
+</Workspace>
+```
+
+Each change goes through `onLayoutChange`, so your app can cancel it. Each method that changes the layout returns `true` if the layout changed. When no workspace is connected, the methods do nothing and return `false` or `undefined`.
+
+The methods that change the layout use the [layout functions](/api/changing-layouts), and do the same checks as the workspace. For example, `close` does not close a tab that has `closable` set to `false`, but `closeTab` does.
+
+## Tabs
+
+### add
+
+`(tab: T, target?: DropTarget) => boolean`
+
+Adds a tab at `target`. If the workspace already contains the tab, this method updates the tab data and moves the tab to `target`. Refer to [`addTab`](/api/changing-layouts#addtab).
+
+### close
+
+`(tab: string) => boolean`
+
+Closes a tab. This method does nothing when the `closable` value of the tab is `false`. If the tab had the focus, the focus goes to the new active tab of the group. If the group closed, the focus goes to the active tab of the first group.
+
+### closeOthers
+
+`(tab: string) => boolean`
+
+Closes all the other tabs in the group that contains `tab`. Tabs with `closable` set to `false` stay open.
+
+### activate
+
+`(tab: string) => boolean`
+
+Makes a tab the active tab of its group. If the tab is in a floating window, the window also moves to the top.
+
+### move
+
+`(tab: string, target: DropTarget) => boolean`
+
+Moves a tab to `target`. Refer to [`moveTab`](/api/changing-layouts#movetab).
+
+### moveBy
+
+`(tab: string, by: number) => boolean`
+
+Moves a tab `by` positions in its group. A negative value moves the tab to the start.
+
+## Groups
+
+### moveStack
+
+`(stack: string, target: DropTarget) => boolean`
+
+Moves a group, with all its tabs, to `target`. Refer to [`moveStack`](/api/changing-layouts#movestack).
+
+### toggleCollapsed
+
+`(stack: string) => boolean`
+
+Collapses or expands a docked group. Only a group in a split can collapse. When the group expands, it gets back the size that it had before it collapsed.
+
+### toggleMaximized
+
+`(stack: string) => boolean`
+
+Makes a docked group fill the workspace, or stops it. Only a group in a split can fill the workspace.
+
+## Windows
+
+### float
+
+`(tab: string) => boolean`
+
+Moves a tab into a new floating window. This method does nothing when the `floating` prop is `false`, or when the `floatable` value of the tab is `false`.
+
+### floatStack
+
+`(stack: string) => boolean`
+
+Moves a group into a new floating window. This method does nothing when the `floating` prop is `false`, or when a tab in the group has `floatable` set to `false`.
+
+### popout
+
+`(tab: string) => boolean`
+
+Moves a tab into a new browser window. This method does nothing when the `popouts` prop is `false`, or when the `popoutable` value of the tab is `false`.
+
+### popoutStack
+
+`(stack: string) => boolean`
+
+Moves a group into a new browser window. This method does nothing when the `popouts` prop is `false`, or when a tab in the group has `popoutable` set to `false`.
+
+### canDetach
+
+`(source: { type: "tab" | "stack"; id: string }, how: "float" | "popout") => boolean`
+
+Returns `true` if a tab or a group can move into a floating window (`how` is `"float"`) or into a browser window (`how` is `"popout"`). Use it to enable or disable a menu item.
+
+### dock
+
+`(window: string, target?: DropTarget) => boolean`
+
+Moves the group in a floating window or a browser window back into the docked layout. `window` is the window ID, not the group ID. Refer to [`dockWindow`](/api/changing-layouts#dockwindow).
+
+## Focus
+
+### focusTab
+
+`(tab: string) => void`
+
+Moves the keyboard focus to a tab.
+
+### focusStack
+
+`(stack: string) => void`
+
+Moves the keyboard focus to the active tab of a group.
+
+## Read the Layout
+
+### getLayout
+
+`() => WorkspaceLayout<T> | undefined`
+
+Returns the current layout, or `undefined` when no workspace is connected.
+
+### connect
+
+`(dock: DockContext<T>) => () => void`
+
+Connects the controller to a workspace, and returns a function that disconnects it. `Workspace` calls this method. Do not call it yourself.

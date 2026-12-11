@@ -13,14 +13,15 @@
 	import IconExpand from "#docs/components/IconExpand.svelte";
 	import SectionList from "#docs/components/SectionList.svelte";
 	import TableOfContents from "#docs/components/TableOfContents.svelte";
-	import { sections } from "#docs/sections.ts";
 
 	interface Props {
+		sections: readonly Section[];
 		section?: Section;
+		label: string;
 		active?: string;
 	}
 
-	const { section, active }: Props = $props();
+	const { sections, section, label, active }: Props = $props();
 
 	let open = $state(false);
 
@@ -46,7 +47,7 @@
 <nav
 	id="mobile-nav"
 	class="sticky top-0 z-10 border-b border-ink bg-bg lg:hidden"
-	aria-label="Documentation"
+	aria-label={label}
 >
 	<Dialog bind:open>
 		<DialogTrigger class="flex h-14 w-full items-center gap-x-1 bg-surface px-4 text-left">

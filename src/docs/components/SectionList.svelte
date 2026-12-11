@@ -21,7 +21,7 @@
 		<li class="border-b border-ink">
 			<a
 				class={[
-					"group grid grid-cols-[2.5rem_1fr] items-start gap-x-1 px-4 py-3 transition-colors focus-visible:-outline-offset-2",
+					"group grid grid-cols-[2rem_1fr] items-start gap-x-1 px-4 py-3 transition-colors focus-visible:-outline-offset-2",
 					isCurrent && "border-b border-ink bg-red text-surface hover:bg-red-dark",
 				]}
 				href="./{section.slug}"
@@ -34,7 +34,7 @@
 
 				<span
 					class={[
-						"font-display text-3xl font-bold text-box-trim-both",
+						"font-display text-2xl font-bold text-box-trim-both",
 						!isCurrent &&
 							"decoration-red decoration-2 underline-offset-2 group-hover:underline",
 					]}

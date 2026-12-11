@@ -1,17 +1,17 @@
 <script lang="ts">
 	import { page } from "$app/state";
 
-	import { sections } from "#docs/sections.ts";
+	import { collections } from "#docs/sections.ts";
 
 	const links = $derived([
 		{
 			label: "Docs",
-			href: `/docs/${sections[0]?.slug ?? ""}`,
+			href: `/docs/${collections.docs[0]?.slug ?? ""}`,
 			active: page.url.pathname.startsWith("/docs"),
 		},
 		{
 			label: "Reference",
-			href: "/api",
+			href: `/api/${collections.api[0]?.slug ?? ""}`,
 			active: page.url.pathname.startsWith("/api"),
 		},
 		{
