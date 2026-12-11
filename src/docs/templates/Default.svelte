@@ -88,8 +88,8 @@
 	<aside
 		class="sticky top-0 hidden h-dvh self-start overflow-y-auto border-r border-ink lg:col-span-6 lg:block"
 	>
-		<nav class="flex min-h-full flex-col" aria-label={navLabel}>
-			<SectionList {sections} current={section?.slug} active={spy.current} />
+		<nav class="flex h-full flex-col" aria-label={navLabel}>
+			<SectionList class="min-h-0" {sections} current={section?.slug} active={spy.current} />
 		</nav>
 	</aside>
 

@@ -14,14 +14,14 @@
 	const { class: className, sections, current, active, onnavigate }: Props = $props();
 </script>
 
-<ol class={className}>
+<ol class={["flex flex-col", className]}>
 	{#each sections as section (section.slug)}
 		{const isCurrent = $derived(section.slug === current)}
 
-		<li class="border-b border-ink">
+		<li class={["border-b border-ink", isCurrent ? "flex min-h-0 flex-col" : "shrink-0"]}>
 			<a
 				class={[
-					"group grid grid-cols-[2rem_1fr] items-start gap-x-1 px-4 py-3 transition-colors focus-visible:-outline-offset-2",
+					"group grid shrink-0 grid-cols-[2rem_1fr] items-start gap-x-1 px-4 py-3 transition-colors focus-visible:-outline-offset-2",
 					isCurrent && "border-b border-ink bg-red text-surface hover:bg-red-dark",
 				]}
 				href="./{section.slug}"
@@ -44,7 +44,12 @@
 			</a>
 
 			{#if isCurrent}
-				<TableOfContents class="pt-3 pb-4" {section} {active} {onnavigate} />
+				<TableOfContents
+					class="min-h-0 overflow-y-auto overscroll-contain pt-3 pb-4"
+					{section}
+					{active}
+					{onnavigate}
+				/>
 			{/if}
 		</li>
 	{/each}
