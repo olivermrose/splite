@@ -144,7 +144,7 @@
 {/snippet}
 
 {#snippet installTab(manager: string)}
-	{const command = `${manager} install splite`}
+	{const command = `${manager} install svelte-splite`}
 
 	<div class="flex h-full flex-col justify-center gap-3 overflow-auto px-6">
 		<div class="flex items-center justify-between gap-4 border-t-2 border-b border-ink py-3">

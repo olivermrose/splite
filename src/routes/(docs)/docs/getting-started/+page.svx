@@ -9,7 +9,7 @@ description: Install splite and make a complete workspace. Start with a layout a
 To install splite, run this command:
 
 ```bash
-pnpm add splite
+pnpm add svelte-splite
 ```
 
 If you use a different package manager, use its command to add the `splite` package.
