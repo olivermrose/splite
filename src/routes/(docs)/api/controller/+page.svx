@@ -28,7 +28,7 @@ Makes a controller. Give it to the `controller` prop of `Workspace`. A controlle
 
 Each change goes through `onLayoutChange`, so your app can cancel it. Each method that changes the layout returns `true` if the layout changed. When no workspace is connected, the methods do nothing and return `false` or `undefined`.
 
-The methods that change the layout use the [layout functions](/api/changing-layouts), and do the same checks as the workspace. For example, `close` does not close a tab that has `closable` set to `false`, but `closeTab` does.
+The methods that change the layout use the [layout functions](/api/operations), and do the same checks as the workspace. For example, `close` does not close a tab that has `closable` set to `false`, but `closeTab` does.
 
 ## Tabs
 
@@ -36,7 +36,7 @@ The methods that change the layout use the [layout functions](/api/changing-layo
 
 `(tab: T, target?: DropTarget) => boolean`
 
-Adds a tab at `target`. If the workspace already contains the tab, this method updates the tab data and moves the tab to `target`. Refer to [`addTab`](/api/changing-layouts#addtab).
+Adds a tab at `target`. If the workspace already contains the tab, this method updates the tab data and moves the tab to `target`. Refer to [`addTab`](/api/operations#addtab).
 
 ### close
 
@@ -60,7 +60,7 @@ Makes a tab the active tab of its group. If the tab is in a floating window, the
 
 `(tab: string, target: DropTarget) => boolean`
 
-Moves a tab to `target`. Refer to [`moveTab`](/api/changing-layouts#movetab).
+Moves a tab to `target`. Refer to [`moveTab`](/api/operations#movetab).
 
 ### moveBy
 
@@ -74,7 +74,7 @@ Moves a tab `by` positions in its group. A negative value moves the tab to the s
 
 `(stack: string, target: DropTarget) => boolean`
 
-Moves a group, with all its tabs, to `target`. Refer to [`moveStack`](/api/changing-layouts#movestack).
+Moves a group, with all its tabs, to `target`. Refer to [`moveStack`](/api/operations#movestack).
 
 ### toggleCollapsed
 
@@ -124,7 +124,7 @@ Returns `true` if a tab or a group can move into a floating window (`how` is `"f
 
 `(window: string, target?: DropTarget) => boolean`
 
-Moves the group in a floating window or a browser window back into the docked layout. `window` is the window ID, not the group ID. Refer to [`dockWindow`](/api/changing-layouts#dockwindow).
+Moves the group in a floating window or a browser window back into the docked layout. `window` is the window ID, not the group ID. Refer to [`dockWindow`](/api/operations#dockwindow).
 
 ## Focus
 

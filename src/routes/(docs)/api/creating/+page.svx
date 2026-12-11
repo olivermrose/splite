@@ -23,7 +23,7 @@ export const defaultLayout = createLayout({
 function createLayout<T extends DockTab>(init: LayoutInit<T>): WorkspaceLayout<T>;
 ```
 
-Makes a valid layout from a simple description. This function gives an ID to each group, split, and window that has no ID. Then it calls [`normalize`](/api/changing-layouts#normalize), so the result obeys the rules of a layout. For example, `createLayout` removes the data of each tab that no group contains.
+Makes a valid layout from a simple description. This function gives an ID to each group, split, and window that has no ID. Then it calls [`normalize`](/api/operations#normalize), so the result obeys the rules of a layout. For example, `createLayout` removes the data of each tab that no group contains.
 
 The IDs that `createLayout` makes have the form `stack-1`, `split-1`, `float-1`, and `popout-1`. Give your own IDs to the groups that your code refers to.
 

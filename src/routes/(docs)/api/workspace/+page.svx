@@ -37,7 +37,7 @@ The current layout. Use `bind:layout` to keep the layout in your state. If you d
 
 `WorkspaceLayout<T>`
 
-The first layout when you do not set `layout`. The workspace reads this value one time, when it starts. Make it with [`createLayout`](/api/creating-layouts#createlayout). If you set neither `layout` nor `defaultLayout`, the workspace starts with no tabs.
+The first layout when you do not set `layout`. The workspace reads this value one time, when it starts. Make it with [`createLayout`](/api/creating#createlayout). If you set neither `layout` nor `defaultLayout`, the workspace starts with no tabs.
 
 ### controller
 
