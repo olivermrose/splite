@@ -1,0 +1,216 @@
+---
+order: 50
+title: Layout Types
+description: The types of a layout and its parts. A layout is plain data. If your tab data is also plain data, you can save the layout as JSON.
+---
+
+## WorkspaceLayout
+
+```ts
+interface WorkspaceLayout<T extends DockTab = DockTab> {
+	root: LayoutNode | null;
+	floating: FloatingWindow[];
+	popouts: PopoutWindow[];
+	maximized: string | null;
+	tabs: Record<string, T>;
+}
+```
+
+The full state of a workspace. Each change makes a new object, and does not change the old object.
+
+- `root`: The docked layout tree. The value is `null` when no group is docked.
+- `floating`: The floating windows, from bottom to top. The last window is on top.
+- `popouts`: The groups in separate browser windows.
+- `maximized`: The ID of the docked group that fills the workspace, or `null`.
+- `tabs`: The data of each tab, by tab ID.
+
+## DockTab
+
+```ts
+interface DockTab {
+	id: string;
+	title: string;
+	closable?: boolean;
+	minSize?: Size;
+	maxSize?: Size;
+	snapPoints?: Size[];
+	floatable?: boolean;
+	popoutable?: boolean;
+}
+```
+
+The data for one tab. Extend this interface to add your own fields. The workspace gives the full object to the `content` and `tab` snippets.
+
+- `id`: The unique ID of the tab. Groups refer to the tab with this ID.
+- `title`: The text on the tab. Screen reader announcements also use this text.
+- `closable`: Set to `false` to remove the close control. The workspace then does not close the tab. The layout functions, for example `closeTab`, do not read this value. The default is `true`.
+- `minSize`: The minimum size of a docked group that contains this tab. A number or a percentage is relative to the parent split. If the tabs in a group have different values, the group uses the largest value.
+- `maxSize`: The maximum size of a docked group that contains this tab. A number or a percentage is relative to the parent split. If the tabs in a group have different values, the group uses the smallest value.
+- `snapPoints`: The sizes at which a docked group that contains this tab stops during a resize. A number or a percentage is relative to the parent split.
+- `floatable`: Set to `false` to keep this tab out of floating windows. A group that contains this tab also cannot float. The default is `true`.
+- `popoutable`: Set to `false` to keep this tab out of browser windows. A group that contains this tab also cannot move to a browser window. The default is `true`.
+
+## LayoutNode
+
+```ts
+type LayoutNode = StackNode | SplitNode;
+```
+
+A node in the docked layout tree. Use `type` to find which node it is.
+
+## StackNode
+
+```ts
+interface StackNode {
+	type: "stack";
+	id: string;
+	tabs: string[];
+	active: string | null;
+	title?: string;
+	collapsed?: boolean;
+}
+```
+
+A group of tabs. The group shows the content of one tab at a time.
+
+- `id`: The unique ID of the group.
+- `tabs`: The IDs of the tabs in the group, in display order.
+- `active`: The ID of the tab that the group shows. The value is `null` only when the group has no tabs.
+- `title`: The label of the group. If you do not set it, the workspace uses `messages.group`.
+- `collapsed`: `true` when the group shows only its header. Only a docked group in a split can collapse.
+
+## SplitNode
+
+```ts
+interface SplitNode {
+	type: "split";
+	id: string;
+	orientation: Orientation;
+	children: LayoutNode[];
+	sizes: number[];
+}
+```
+
+A node that divides its area between two or more child nodes.
+
+- `id`: The unique ID of the split.
+- `orientation`: The direction of the children.
+- `children`: The child nodes, in display order.
+- `sizes`: The size of each child as a percentage of the split. The values have the same order as `children`, and their sum is 100.
+
+## FloatingWindow
+
+```ts
+interface FloatingWindow {
+	id: string;
+	stack: StackNode;
+	rect: Rect;
+}
+```
+
+A group in a window that floats above the docked layout, in the workspace element.
+
+- `id`: The unique ID of the window. This ID is not the same as the ID of the group.
+- `stack`: The group in the window.
+- `rect`: The position and the size of the window, relative to the workspace element.
+
+## PopoutWindow
+
+```ts
+interface PopoutWindow {
+	id: string;
+	stack: StackNode;
+	rect?: Rect;
+}
+```
+
+A group in a separate browser window.
+
+- `id`: The unique ID of the window. This ID is not the same as the ID of the group.
+- `stack`: The group in the window.
+- `rect`: The position and the size of the browser window, in screen pixels. If you do not set it, the window is 480 by 360 pixels, and the browser selects the position.
+
+## DropTarget
+
+```ts
+type DropTarget =
+	| { type: "stack"; stack: string; index?: number }
+	| { type: "split"; node: string; side: Side; size?: number }
+	| { type: "float"; rect: Rect }
+	| { type: "popout"; rect?: Rect };
+```
+
+A location for a tab or a group.
+
+- `stack`: Adds the tabs to the group `stack` at position `index`. The default is the end.
+- `split`: Puts a new group at `side` of the docked node `node`. `size` is the part of the area that the new group gets, from 0.1 to 0.9. The default is 0.5. If no node has the ID `node`, the new group goes at `side` of the root node.
+- `float`: Puts the tabs in a new floating window at `rect`. `rect` is relative to the workspace element.
+- `popout`: Puts the tabs in a new browser window at `rect`. `rect` is in screen pixels.
+
+## Container
+
+```ts
+type Container =
+	| { type: "dock" }
+	| { type: "floating"; id: string }
+	| { type: "popout"; id: string };
+```
+
+The area that contains a group: the docked layout, a floating window, or a browser window. For a window, `id` is the window ID.
+
+## StackLocation
+
+```ts
+interface StackLocation {
+	stack: StackNode;
+	container: Container;
+	parent: SplitNode | null;
+	index: number;
+	ancestors: SplitNode[];
+}
+```
+
+The location of a group in a layout. `findTab`, `findStack`, and `stacks` return it.
+
+- `stack`: The group.
+- `container`: The area that contains the group.
+- `parent`: The split that contains the group. The value is `null` for a root group and for a group in a window.
+- `index`: The position of the group in `parent.children`. The value is 0 when `parent` is `null`.
+- `ancestors`: The splits that contain the group, from the root to `parent`.
+
+## Size
+
+```ts
+type Size = number | `${number}%` | `${number}px` | `${number}rem`;
+```
+
+A length along one axis. A number is a percentage of the parent size. A string can have the unit `%`, `px`, or `rem`.
+
+## Orientation
+
+```ts
+type Orientation = "horizontal" | "vertical";
+```
+
+The direction of the children in a split. `"horizontal"` puts the children in a row. `"vertical"` puts the children in a column.
+
+## Side
+
+```ts
+type Side = "left" | "right" | "top" | "bottom";
+```
+
+One edge of a rectangle.
+
+## Rect
+
+```ts
+interface Rect {
+	x: number;
+	y: number;
+	width: number;
+	height: number;
+}
+```
+
+A rectangle in CSS pixels. `x` and `y` give the position of the top-left corner.

@@ -1,0 +1,197 @@
+---
+order: 10
+title: Getting Started
+description: Install splite and make a complete workspace. Start with a layout and one snippet, add icons and toolbar buttons, and then change and save the layout from your code.
+---
+
+## Install
+
+To install splite, run this command:
+
+```bash
+pnpm add splite
+```
+
+If you use a different package manager, use its command to add the `splite` package.
+
+You must use Svelte 5 or later with splite.
+
+## Describe the Layout
+
+A layout has two parts:
+
+- `tabs` contains the data of each tab. Each tab has an `id` and a `title`.
+- `root` is a tree of splits and groups. A group contains the ids of its tabs. A split contains groups and other splits.
+
+Make the layout with `createLayout`. Use `stack` to make a group and `split` to make a split. Then give the layout to the `defaultLayout` prop.
+
+```svelte title="App.svelte"
+<script>
+	import { createLayout, split, stack, Workspace } from "splite";
+
+	const defaultLayout = createLayout({
+		tabs: [
+			{ id: "files", title: "Files" },
+			{ id: "search", title: "Search" },
+			{ id: "editor", title: "Editor" },
+		],
+		root: split(
+			"horizontal",
+			[stack(["files", "search"]), stack(["editor"])],
+			[30, 70],
+		),
+	});
+</script>
+```
+
+You choose the tab ids. Each id in the layout must be unique. If a split or a group has no id, `createLayout` makes one. The sizes of a split are percentages. If you do not give the sizes, each child gets the same size.
+
+To put more values on a tab, extend the `DockTab` type. splite gives the full tab object to your snippets.
+
+```ts title="tabs.ts"
+import type { DockTab } from "splite";
+
+export interface FileTab extends DockTab {
+	path: string;
+}
+```
+
+## Render Each Tab
+
+The `content` snippet is the only prop that you must give. The snippet gets a tab and renders the content of that tab.
+
+```svelte title="App.svelte"
+<Workspace {defaultLayout} aria-label="Editor" style="height: 100%">
+	{#snippet content(tab)}
+		{#if tab.id === "editor"}
+			<Editor />
+		{:else}
+			<p>{tab.title}</p>
+		{/if}
+	{/snippet}
+</Workspace>
+```
+
+The content of each tab mounts one time and moves with its tab. If a user drags a tab to a different group, the tab keeps its state. The tab also keeps its state if it moves into a floating window.
+
+:::note[Contexts]
+The content of a tab gets the contexts of the component that renders the workspace. The content can use the stores and contexts that you set above the workspace.
+:::
+
+## Give It a Height
+
+The workspace fills its root element, and the splits fill the workspace. Give the root element a definite height. Set the height in the `style` of the root element or in a parent element.
+
+```svelte title="App.svelte"
+<div style="height: 100vh">
+	<Workspace {defaultLayout} style="height: 100%">
+		<!-- … -->
+	</Workspace>
+</div>
+```
+
+## Add Icons
+
+splite does not include icons. Without the `icon` snippet, the close control of each tab and the buttons in each group header are empty. The snippet gets the name of an icon, for example `"close"` or `"maximize"`. Refer to the `WorkspaceIcon` type for all the names.
+
+```svelte title="App.svelte"
+<Workspace {defaultLayout} style="height: 100%">
+	{#snippet content(tab)}
+		<p>{tab.title}</p>
+	{/snippet}
+
+	{#snippet icon(name)}
+		<Icon {name} />
+	{/snippet}
+</Workspace>
+```
+
+## Customize the Toolbar
+
+Each group header has a toolbar after the tabs. By default, the toolbar has these buttons:
+
+- **Collapse** shows on a group that is in a split. A collapsed group shows only its header.
+- **Maximize** shows on a docked group when the root of the layout is a split. A maximized group fills the workspace.
+- **More** opens the group menu. The menu has commands to move and close tabs, and to move the group into a window. To remove the menu, set the `menu` prop to `false`.
+- **Dock** shows on a group in a floating window or a browser window. It moves the group back into the layout.
+
+To add your own buttons, use the `toolbar` snippet. The snippet gets the state and the actions of the group, and a snippet that renders the default buttons. Use `ToolbarButton` for a button, and `ToolbarToggle` for a button that has a pressed state, so that users can move between the buttons with the arrow keys.
+
+```svelte title="App.svelte"
+<script>
+	import { ToolbarButton, Workspace } from "splite";
+</script>
+
+<Workspace {defaultLayout} style="height: 100%">
+	<!-- … -->
+
+	{#snippet toolbar(group, defaults)}
+		{#if group.canFloat}
+			<ToolbarButton aria-label="Float {group.label}" onclick={group.float}>
+				<Icon name="float" />
+			</ToolbarButton>
+		{/if}
+
+		{@render defaults()}
+	{/snippet}
+</Workspace>
+```
+
+## External Control
+
+To change the layout from outside the workspace, use a controller:
+
+1. Make a controller with `createWorkspaceController`.
+2. Give the controller to the `controller` prop.
+
+Each method of the controller that changes the layout returns `true` if the layout changed. If the layout did not change, the method returns `false`.
+
+```svelte title="App.svelte"
+<script>
+	import { createWorkspaceController, Workspace } from "splite";
+
+	const controller = createWorkspaceController();
+
+	function openSettings() {
+		controller.add({ id: "settings", title: "Settings" });
+	}
+</script>
+
+<button onclick={openSettings}>Settings</button>
+
+<Workspace {controller} {defaultLayout} style="height: 100%">
+	<!-- … -->
+</Workspace>
+```
+
+`add` puts the tab in the maximized group. If no group is maximized, `add` puts the tab in the first group of the layout. To put the tab in a different location, give a target as the second argument, for example `{ type: "stack", stack: "sidebar" }`. If the tab is already in the workspace, `add` updates the tab data and selects the tab.
+
+## Keep the Layout
+
+To keep the layout in your state, use `bind:layout` in place of `defaultLayout`. The layout is a plain object. Each change makes a new object, so you can compare and save it. To change the layout from your code, set a new layout.
+
+splite calls two props for each change:
+
+- `onLayoutChange` runs before the change. Call `details.cancel()` to stop the change. During a resize, splite calls `onLayoutChange` for each step.
+- `onLayoutCommit` runs after the change is complete, for example when the user releases a resize handle. Save the layout here.
+
+In this example, the user must confirm before a tab closes, and the layout is saved after each change.
+
+```svelte title="App.svelte"
+<script>
+	let layout = $state.raw(load() ?? defaultLayout);
+</script>
+
+<Workspace
+	bind:layout
+	onLayoutChange={(next, details) => {
+		if (details.reason === "close" && !confirm("Close this tab?")) {
+			details.cancel();
+		}
+	}}
+	onLayoutCommit={(next) => save(next)}
+	style="height: 100%"
+>
+	<!-- … -->
+</Workspace>
+```

@@ -1,0 +1,147 @@
+---
+order: 30
+title: Tabs
+description: A tab is an object with an id, a title, and your own data. Learn how to add data to tabs, render their titles, and control how users select, move, and close them.
+---
+
+## Tab Data
+
+Each tab is a `DockTab` object. These are its properties:
+
+- `id` is the unique id of the tab. Groups refer to the tab with this id.
+- `title` is the text on the tab. Screen reader announcements also use this text.
+- `closable` is `true` by default. Set it to `false` to remove the close control and to stop users from closing the tab.
+- `minSize` and `maxSize` set the minimum and the maximum size of a docked group that contains the tab.
+- `snapPoints` sets the sizes at which a docked group that contains the tab stops during a resize.
+- `floatable` is `true` by default. Set it to `false` to keep the tab out of floating windows.
+- `popoutable` is `true` by default. Set it to `false` to keep the tab out of browser windows.
+
+To add your own values, extend `DockTab`. Give your type to the workspace, and the snippets get the full object:
+
+```svelte title="App.svelte"
+<script lang="ts">
+	import type { DockTab, WorkspaceLayout } from "splite";
+
+	interface FileTab extends DockTab {
+		path: string;
+		dirty?: boolean;
+	}
+
+	let layout = $state.raw<WorkspaceLayout<FileTab>>(defaultLayout);
+</script>
+
+<Workspace bind:layout>
+	{#snippet content(tab)}
+		<Editor path={tab.path} />
+	{/snippet}
+</Workspace>
+```
+
+To change the data of a tab, call `controller.add` with the new data and the same id. The tab stays in its group and becomes the active tab. You can also set a new layout that has a new `tabs` object.
+
+## Render the Title
+
+By default, a tab shows its `title`. To show something different, use the `tab` snippet. The snippet renders in the tab, before the close control.
+
+```svelte title="App.svelte"
+<Workspace bind:layout>
+	<!-- … -->
+
+	{#snippet tab(tab)}
+		<FileIcon path={tab.path} />
+		{tab.title}
+		{#if tab.dirty}
+			<span aria-label="Unsaved changes">●</span>
+		{/if}
+	{/snippet}
+</Workspace>
+```
+
+The tab element has the `tab` role, so do not put buttons, links, or other controls in the `tab` snippet.
+
+## Select a Tab
+
+Users select a tab with a click. When a tab has the focus, the arrow keys move between the tabs of its group.
+
+To select a tab from your code, use `controller.activate`. If the tab is in a floating window, the window also moves to the top. To move the keyboard focus to a tab, use `controller.focusTab`.
+
+## Close a Tab
+
+Users can close a tab in these ways:
+
+- click the close control
+- click the tab with the middle mouse button
+- press `Delete` when the tab has the focus
+- select **Close** in the group menu
+
+To close tabs from your code, use `controller.close` or `controller.closeOthers`. These methods do not close a tab that has `closable` set to `false`. `closeTab` changes a layout and does not read `closable`.
+
+The close control is a part of the tab. It is not a separate button, so the keyboard focus does not stop on it. Users close a tab from the keyboard with `Delete` or with the group menu.
+
+To ask before a tab closes, cancel the change in `onLayoutChange`:
+
+```svelte title="App.svelte"
+<Workspace
+	bind:layout
+	onLayoutChange={(next, details) => {
+		const closing = Object.values(layout.tabs).filter((tab) => !next.tabs[tab.id]);
+
+		if (
+			details.reason === "close" &&
+			closing.some((tab) => tab.dirty) &&
+			!confirm("Close without saving?")
+		) {
+			details.cancel();
+		}
+	}}
+>
+```
+
+## Move a Tab
+
+Users can move a tab in these ways:
+
+- drag the tab to a different position, group, or edge. Refer to [Drag and Drop](/docs/drag-and-drop).
+- press `Alt+Shift+Left` or `Alt+Shift+Right` to move the tab one position in its group
+- select **Move left**, **Move right**, **Split right**, **Split down**, or a group in **Move to** in the group menu
+
+To move a tab from your code, use `controller.move` with a [target](/docs/the-layout#targets), or `controller.moveBy` to move the tab in its group.
+
+## The Tab Menu
+
+The group menu shows commands for one tab. Users open it in these ways:
+
+- click the **More** button in the toolbar. The menu then shows the commands for the active tab.
+- right-click a tab
+- press `Shift+F10` or the context menu key when the tab has the focus
+
+To show your own menu when users right-click a tab, use `onTabContextMenu`. splite then does not open its menu. The function gets the tab and the position for your menu. The position is an element or a point in viewport pixels.
+
+```svelte title="App.svelte"
+<Workspace
+	bind:layout
+	onTabContextMenu={(tab, { anchor }) => {
+		menu.open({ payload: tab.id, anchor });
+	}}
+>
+```
+
+To remove the group menu and the **More** button, set the `menu` prop to `false`.
+
+## Sizes
+
+`minSize`, `maxSize`, and `snapPoints` apply to the docked group that contains the tab. A number or a percentage is relative to the parent split. A string can also have the unit `px` or `rem`.
+
+```ts
+const explorer = {
+	id: "explorer",
+	title: "Explorer",
+	minSize: "160px",
+	maxSize: "480px",
+	snapPoints: ["240px"],
+};
+```
+
+If the tabs in a group have different values, the group uses the largest minimum and the smallest maximum. The minimum size of a group is always at least two times the header size.
+
+During a resize, the handle moves to a snap point when it is near that point. The `snapThreshold` prop sets the distance, in pixels. The default is 10.

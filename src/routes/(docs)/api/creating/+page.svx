@@ -1,0 +1,99 @@
+---
+order: 20
+title: Creating
+description: Functions that make a layout from a simple description. Use them to make the first layout of a workspace.
+---
+
+```ts title="layout.ts"
+import { createLayout, split, stack } from "splite";
+
+export const defaultLayout = createLayout({
+	tabs: [
+		{ id: "files", title: "Files" },
+		{ id: "editor", title: "Editor" },
+		{ id: "terminal", title: "Terminal" },
+	],
+	root: split("horizontal", [stack(["files"]), stack(["editor", "terminal"])], [25, 75]),
+});
+```
+
+## createLayout
+
+```ts
+function createLayout<T extends DockTab>(init: LayoutInit<T>): WorkspaceLayout<T>;
+```
+
+Makes a valid layout from a simple description. This function gives an ID to each group, split, and window that has no ID. Then it calls [`normalize`](/api/changing-layouts#normalize), so the result obeys the rules of a layout. For example, `createLayout` removes the data of each tab that no group contains.
+
+The IDs that `createLayout` makes have the form `stack-1`, `split-1`, `float-1`, and `popout-1`. Give your own IDs to the groups that your code refers to.
+
+## stack
+
+```ts
+function stack(tabs: string[], options?: StackOptions): StackNode;
+```
+
+Makes a group for `createLayout`.
+
+**Parameters**
+
+- `tabs`: The IDs of the tabs in the group, in display order.
+- `options`: The options for the group. Refer to [StackOptions](#stackoptions).
+
+## split
+
+```ts
+function split(
+	orientation: Orientation,
+	children: LayoutNode[],
+	sizes?: number[],
+	id?: string,
+): SplitNode;
+```
+
+Makes a split for `createLayout`.
+
+**Parameters**
+
+- `orientation`: The direction of the children. `"horizontal"` puts the children in a row. `"vertical"` puts the children in a column.
+- `children`: The child nodes, in display order. Make them with `stack` and `split`.
+- `sizes`: The size of each child as a percentage. The default gives all the children the same size. `createLayout` adjusts the sizes so that their sum is 100.
+- `id`: The ID of the split. If you do not give an ID, `createLayout` makes one.
+
+## LayoutInit
+
+```ts
+interface LayoutInit<T extends DockTab> {
+	tabs: T[];
+	root?: LayoutNode | null;
+	floating?: { stack: StackNode; rect: Rect; id?: string }[];
+	popouts?: { stack: StackNode; rect?: Rect; id?: string }[];
+	maximized?: string | null;
+}
+```
+
+The description that `createLayout` takes.
+
+- `tabs`: The data of each tab. `createLayout` removes the tabs that no group contains.
+- `root`: The docked layout tree. Make it with `stack` and `split`.
+- `floating`: The floating windows, from bottom to top. `rect` is relative to the workspace element.
+- `popouts`: The groups in separate browser windows. `rect` is in screen pixels. If you do not set `rect`, the window is 480 by 360 pixels, and the browser selects the position.
+- `maximized`: The ID of the docked group that fills the workspace.
+
+## StackOptions
+
+```ts
+interface StackOptions {
+	id?: string;
+	active?: string;
+	title?: string;
+	collapsed?: boolean;
+}
+```
+
+The options for `stack`.
+
+- `id`: The ID of the group. If you do not give an ID, `createLayout` makes one.
+- `active`: The tab that the group shows. The default is the first tab.
+- `title`: The label of the group. If you do not set it, the workspace uses `messages.group`.
+- `collapsed`: Set to `true` to show only the header of the group. Only a group in a split can collapse.

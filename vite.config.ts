@@ -1,8 +1,12 @@
+import { code_blocks } from "@mdsvex/plugin-code-blocks";
+import { toc } from "@mdsvex/plugin-toc";
 import { oxfmt } from "@olivermrose/config/oxfmt";
 import { oxlint } from "@olivermrose/config/oxlint";
 import adapter from "@sveltejs/adapter-auto";
 import { sveltekit } from "@sveltejs/kit/vite";
+import tailwind from "@tailwindcss/vite";
 import { svelteTesting } from "@testing-library/svelte/vite";
+import { mdsvex } from "mdsvex";
 import { defineConfig, lazyPlugins } from "vite-plus";
 import { playwright } from "vite-plus/test/browser-playwright";
 
@@ -46,7 +50,14 @@ export default defineConfig({
 	staged: {
 		"*": "vp check --fix",
 	},
-	fmt: oxfmt({ svelte: true }),
+	fmt: oxfmt(
+		{ svelte: true },
+		{
+			sortTailwindcss: {
+				stylesheet: "./src/styles/app.css",
+			},
+		},
+	),
 	lint: oxlint(
 		{ perfectionist: true },
 		{
@@ -75,6 +86,14 @@ export default defineConfig({
 		},
 	),
 	plugins: lazyPlugins(() => [
+		mdsvex({
+			extensions: [".svx"],
+			heading_ids: true,
+			plugins: [code_blocks({ css: false }), toc({ max_depth: 2 })],
+			templates: {
+				default: "#docs/templates/Default.svelte",
+			},
+		}),
 		sveltekit({
 			compilerOptions: {
 				runes: ({ filename }) =>
@@ -83,5 +102,6 @@ export default defineConfig({
 			adapter: adapter(),
 		}),
 		svelteTesting(),
+		tailwind(),
 	]),
 });

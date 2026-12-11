@@ -1,0 +1,172 @@
+---
+order: 0
+title: Workspace
+description: The component that renders a layout. It shows the tabs, groups, splits, and windows, and changes the layout when the user moves them.
+---
+
+```svelte title="App.svelte"
+<script lang="ts">
+	import { Workspace, createLayout, stack, type WorkspaceLayout } from "splite";
+
+	let layout: WorkspaceLayout = $state.raw(
+		createLayout({
+			tabs: [{ id: "readme", title: "README.md" }],
+			root: stack(["readme"]),
+		}),
+	);
+</script>
+
+<Workspace bind:layout style="height: 100%">
+	{#snippet content(tab)}
+		<p>{tab.title}</p>
+	{/snippet}
+</Workspace>
+```
+
+`Workspace` is generic. The type of its tabs, `T`, extends `DockTab`. TypeScript gets `T` from `layout` or `defaultLayout`, and gives it to the callbacks and the snippets. Refer to [DockTab](/api/layout-types#docktab).
+
+## Layout
+
+### layout
+
+`WorkspaceLayout<T>` · Bindable
+
+The current layout. Use `bind:layout` to keep the layout in your state. If you do not set it, the workspace keeps its own layout.
+
+### defaultLayout
+
+`WorkspaceLayout<T>`
+
+The first layout when you do not set `layout`. The workspace reads this value one time, when it starts. Make it with [`createLayout`](/api/creating-layouts#createlayout). If you set neither `layout` nor `defaultLayout`, the workspace starts with no tabs.
+
+### controller
+
+`WorkspaceController<T>`
+
+A controller that changes the workspace from outside it. Make it with [`createWorkspaceController`](/api/controller#createworkspacecontroller).
+
+## Behavior
+
+### floating
+
+`boolean` · Default: `true`
+
+Set to `false` to stop tabs and groups from moving into floating windows.
+
+### popouts
+
+`boolean` · Default: `true`
+
+Set to `false` to stop tabs and groups from moving into browser windows.
+
+### menu
+
+`boolean` · Default: `true`
+
+Set to `false` to remove the group menu. The context menu of a tab is also the group menu, so a right-click on a tab then opens the menu of the browser. Set `onTabContextMenu` to show your own menu.
+
+### headerSize
+
+`number` · Default: `34`
+
+The height of each group header, in pixels. A collapsed group has this size.
+
+### snapThreshold
+
+`number` · Default: `10`
+
+The maximum distance, in pixels, from a split handle to a snap point. In this distance, the handle moves to the snap point. Tabs set the snap points with `snapPoints`.
+
+## Events
+
+### onLayoutChange
+
+`(layout: WorkspaceLayout<T>, details: WorkspaceChangeDetails) => void`
+
+Called before each layout change, with the new layout. Call `details.cancel()` to stop the change. During a resize, the workspace calls this function for each step. A change that gives the same layout object does not call it. Refer to [WorkspaceChangeDetails](/api/workspace-types#workspacechangedetails).
+
+### onLayoutCommit
+
+`(layout: WorkspaceLayout<T>, details: WorkspaceCommitDetails) => void`
+
+Called after a change is complete, for example when the user releases a resize handle. Save the layout here. A canceled change does not call it. Refer to [WorkspaceCommitDetails](/api/workspace-types#workspacecommitdetails).
+
+### onTabContextMenu
+
+`(tab: T, details: TabContextMenuDetails) => void`
+
+Called when the user opens the context menu of a tab, with a right-click, `Shift+F10`, or the Context Menu key. If you set it, the workspace does not open its own menu. Refer to [TabContextMenuDetails](/api/workspace-types#tabcontextmenudetails).
+
+### onExternalDrop
+
+`ExternalDrop<T>`
+
+Makes tabs from data that the user drops into the workspace from outside it, for example a file. If you do not set it, the workspace does not accept data from outside. Refer to [ExternalDrop](/api/workspace-types#externaldrop).
+
+### acceptExternal
+
+`(data: DataTransfer) => boolean`
+
+Returns `true` if the workspace accepts the data that the user drags in. The workspace calls this function during the drag. At that time, browsers let you read only `data.types`, not the data. If you do not set it, the workspace accepts all data. This prop does nothing when `onExternalDrop` is not set.
+
+## Snippets
+
+### content
+
+`Snippet<[T]>` · Required
+
+Renders the content of a tab. The workspace renders the content one time for each tab, and moves it when the tab moves, so the content keeps its state.
+
+### tab
+
+`Snippet<[T]>`
+
+Renders the title of a tab. If you do not set it, the tab shows `title`.
+
+### icon
+
+`Snippet<[WorkspaceIcon]>`
+
+Renders an icon from its name. If you do not set it, the controls show no icons. Refer to [WorkspaceIcon](/api/workspace-types#workspaceicon).
+
+### toolbar
+
+`Snippet<[ToolbarContext<T>, Snippet]>`
+
+Renders the toolbar of each group. The first argument gives the state and the actions of the group. The second argument renders the default buttons. Refer to [ToolbarContext](/api/workspace-types#toolbarcontext).
+
+### empty
+
+`Snippet`
+
+Renders in the docked area when no group is docked.
+
+## Styles and Text
+
+### class
+
+`ClassValue`
+
+The class of the workspace element. The workspace element also gets all the other HTML attributes that you give to `Workspace`, for example `style`.
+
+### classes
+
+`WorkspaceClasses`
+
+The classes for the elements that the workspace renders. Refer to [WorkspaceClasses](/api/workspace-types#workspaceclasses) and [Styling](/docs/styling).
+
+### messages
+
+`Partial<WorkspaceMessages>`
+
+Replaces some or all of the `defaultMessages`. Refer to [WorkspaceMessages](/api/workspace-types#workspacemessages).
+
+## Keyboard Shortcuts
+
+- `F6` and `Shift+F6` move the focus to the next or the previous group.
+- `Mod+Alt+Arrow` moves the focus to the nearest group in the direction of the arrow. `Mod` is `Cmd` on Apple devices and `Ctrl` on other devices.
+- On a tab, `Alt+Shift+Left` and `Alt+Shift+Right` move the tab in its group.
+- On a tab, `Delete` closes the tab.
+- On a tab, `Shift+F10` or the Context Menu key opens the context menu of the tab.
+
+In a right-to-left layout, the Left and Right shortcuts go in the opposite direction.

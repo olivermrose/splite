@@ -1,0 +1,102 @@
+---
+order: 60
+title: Popouts
+description: A popout shows a group in a separate browser window, for example on a second monitor. Learn how users open and close popouts, how splite copies your styles, and what your tab content must do to work in a different window.
+---
+
+## What Is a Popout?
+
+A popout is a group in a separate browser window. Users can put the window on a different monitor. splite opens the window with `window.open` and moves the tab content into it. The content does not mount again, so it keeps its state.
+
+The popouts are in `layout.popouts`. Each popout has an `id`, a `stack`, and an optional `rect`. The id of the window is not the same as the id of its group. `rect` gives the position and the size of the browser window, in screen pixels. If a popout has no `rect`, the window is 480 by 360 pixels, and the browser selects the position.
+
+## Open a Popout
+
+Users can open a popout in these ways:
+
+- drag a tab or a group out of the browser window
+- select **Open in new window** for the tab, or for the group, in the group menu
+
+The new window has the size of the group that it came from, from 240 by 160 pixels to 640 by 480 pixels. A window from the menu opens over the center of the page.
+
+To open a popout from your code, use `controller.popout` or `controller.popoutStack`. You can also move a tab to a `{ type: "popout" }` [target](/docs/the-layout#targets).
+
+When users resize the window, splite saves its new position and size in the layout.
+
+## Close a Popout
+
+To move a group back into the main page, users can:
+
+- close the browser window
+- click the **Dock** button in the toolbar of the window
+- drag the tabs from the window to the main page. The window closes when its last tab leaves.
+
+From your code, use `controller.dock` with the id of the window. If you do not give a target, the group goes to the right of the layout and gets 30% of the width.
+
+When the main page closes or reloads, splite closes all its popouts.
+
+## Blocked Popouts
+
+Browsers block a new window that does not come from a user action, for example a click. If the browser blocks a popout, splite moves the group into a floating window. If the `floating` prop is `false`, the group goes back into the docked layout.
+
+This is important when you restore a saved layout. A layout with popouts opens the windows when the page loads, and the browser can block them. To restore the groups in the docked layout, dock each popout before you use the layout:
+
+```ts
+import { dockWindow, normalize } from "splite";
+
+function restore(saved: string) {
+	const layout = normalize(JSON.parse(saved));
+
+	return layout.popouts.reduce((next, popout) => dockWindow(next, popout.id), layout);
+}
+```
+
+## Styles in a Popout
+
+A popout is a different document, so the styles of your page do not apply to it automatically. splite copies these styles into each popout:
+
+- each `<style>` and `<link rel="stylesheet">` element in the `<head>` of the page. When you add, remove, or change one of these elements, splite also changes the popout.
+- the adopted stylesheets of the page, one time when the popout opens
+- the attributes of the `<html>` element, for example a `class` for a dark theme. splite keeps them the same as the page.
+
+splite does not copy styles from other locations, for example a `<style>` element in the `<body>`.
+
+In the popout, the group is in an element with the `data-dock-popout` attribute. This element fills the window. The title of the window is the label of the group.
+
+## Tab Content in a Popout
+
+The code of your tab content continues to run in the main page, also when its elements are in a popout. Thus `window` and `document` in your code refer to the main page, not to the popout. Find the correct window from an element:
+
+```svelte title="Terminal.svelte"
+<script>
+	function listen(el) {
+		const view = el.ownerDocument.defaultView;
+
+		function onResize() {
+			// …
+		}
+
+		view.addEventListener("resize", onResize);
+
+		return () => view.removeEventListener("resize", onResize);
+	}
+</script>
+
+<div {@attach listen}></div>
+```
+
+Do these things in tab content that can go into a popout:
+
+- Add event listeners to the window or the document of the element, not to the global `window` or `document`.
+- Find focused elements with `el.ownerDocument.activeElement`.
+- Do not use a media query of the main page to measure the content, because the windows can have different sizes.
+
+When an element moves to a different document, the browser loads an `<iframe>` again, and the element loses the focus.
+
+## Turn Off Popouts
+
+To keep one tab out of popouts, set `popoutable: false` on the tab. A group that contains the tab also cannot move into a popout. To turn off popouts for the full workspace, set the `popouts` prop to `false`.
+
+```svelte
+<Workspace bind:layout popouts={false}>
+```

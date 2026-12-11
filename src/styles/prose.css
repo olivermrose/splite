@@ -1,0 +1,76 @@
+@layer components {
+	@scope (.prose) to (.demo) {
+		:scope {
+			--prose-column: 1 / 13;
+			--margin-column: 13 / 18;
+			--wide-column: 1 / 18;
+
+			font-weight: 300;
+
+			@variant lg {
+				display: grid;
+				grid-column: 1 / -1;
+				grid-template-columns: subgrid;
+				align-content: start;
+
+				& > * {
+					grid-column: var(--prose-column);
+				}
+			}
+		}
+
+		h2 {
+			font-family: var(--font-display);
+			font-weight: 700;
+			font-size: var(--text-3xl);
+			margin-top: calc(var(--spacing) * 8);
+		}
+
+		h3 {
+			margin-top: calc(var(--spacing) * 6);
+			padding-top: calc(var(--spacing) * 2);
+			border-top: 1px solid var(--color-grid);
+			font-family: var(--font-mono);
+			font-weight: 700;
+			font-size: var(--text-lg);
+		}
+
+		p {
+			margin-top: 1rem;
+			max-width: 65ch;
+
+			@variant lg {
+				max-width: none;
+			}
+		}
+
+		a {
+			text-decoration: 1px underline var(--color-teal);
+			text-underline-offset: 2px;
+			transition: text-decoration-color 160ms var(--ease-out);
+		}
+
+		ul {
+			list-style-type: square;
+			padding-left: 0.85rem;
+		}
+
+		ol {
+			list-style-type: decimal;
+			padding-left: 1.125rem;
+		}
+
+		ul,
+		ol {
+			margin-top: 0.5rem;
+
+			li:not(:first-child) {
+				margin-top: 0.25rem;
+			}
+
+			li::marker {
+				color: var(--color-teal);
+			}
+		}
+	}
+}

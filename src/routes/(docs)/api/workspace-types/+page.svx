@@ -1,0 +1,296 @@
+---
+order: 60
+title: Workspace Types
+description: The types of the props, callbacks, and snippets of the Workspace component, and the toolbar components.
+---
+
+## WorkspaceChangeDetails
+
+```ts
+interface WorkspaceChangeDetails {
+	reason: WorkspaceChangeReason;
+	event?: Event;
+	source: ChangeSource;
+	cancel: () => void;
+}
+```
+
+Information about a layout change before the workspace applies it. `onLayoutChange` gets it.
+
+- `reason`: The cause of the change.
+- `event`: The DOM event that caused the change. The value is `undefined` when no event caused the change, for example for a controller call.
+- `source`: The type of input that caused the change: `"mouse"`, `"touch"`, `"pen"`, `"keyboard"`, `"virtual"`, `"programmatic"`, or `"agent"`. This type comes from ui-sdk.
+- `cancel`: Stops the change. The workspace then keeps the current layout and does not call `onLayoutCommit`.
+
+## WorkspaceCommitDetails
+
+```ts
+interface WorkspaceCommitDetails {
+	reason: WorkspaceChangeReason;
+	source: ChangeSource;
+}
+```
+
+Information about a layout change that is complete. `onLayoutCommit` gets it.
+
+- `reason`: The cause of the change.
+- `source`: The type of input that caused the change.
+
+## WorkspaceChangeReason
+
+```ts
+type WorkspaceChangeReason =
+	| "activate"
+	| "add"
+	| "close"
+	| "move"
+	| "resize"
+	| "collapse"
+	| "maximize"
+	| "float"
+	| "popout"
+	| "dock"
+	| "external-drop"
+	| "imperative";
+```
+
+The cause of a layout change.
+
+- `activate`: A tab became the active tab of its group.
+- `add`: A tab came into the workspace.
+- `close`: One or more tabs closed.
+- `move`: A tab or a group moved in the workspace.
+- `resize`: The user changed the size of a split or a floating window.
+- `collapse`: A group collapsed or expanded.
+- `maximize`: A group started or stopped filling the workspace.
+- `float`: A tab or a group moved into a floating window.
+- `popout`: A tab or a group moved into a browser window.
+- `dock`: A window moved back into the docked layout.
+- `external-drop`: The user dropped data from outside the workspace.
+- `imperative`: The workspace changed the layout to match the screen, for example when a floating window moved to the top.
+
+## ExternalDrop
+
+```ts
+type ExternalDrop<T extends DockTab> = (
+	data: DataTransfer,
+	target: DropTarget | null,
+) => Added<T> | Promise<Added<T>>;
+
+type Added<T> = T | T[] | null | undefined | void;
+```
+
+Makes tabs from data that the user drops into the workspace from outside it, for example a file. The `onExternalDrop` prop takes this function.
+
+Return one tab, an array of tabs, or nothing. All the tabs go into one group at `target`, and the first tab becomes active. The function can be async.
+
+**Parameters**
+
+- `data`: The data that the user dropped.
+- `target`: The location of the drop. The value is `null` when the drop is not on a drop zone. The workspace then uses the maximized group, or else the first docked group.
+
+Refer to [Drag and Drop](/docs/drag-and-drop#drop-data-from-outside).
+
+## TabContextMenuDetails
+
+```ts
+interface TabContextMenuDetails {
+	event: MouseEvent | KeyboardEvent;
+	anchor: MenuAnchor;
+}
+```
+
+Information about a request to open the context menu of a tab. `onTabContextMenu` gets it.
+
+- `event`: The event that opened the menu: a right-click or a keyboard shortcut.
+- `anchor`: The position for the menu. For a right-click, it is the point of the pointer. For a keyboard shortcut, it is the tab element.
+
+## MenuAnchor
+
+```ts
+type MenuAnchor = HTMLElement | { x: number; y: number };
+```
+
+The position of a menu: an element, or a point in viewport pixels.
+
+## ToolbarContext
+
+```ts
+interface ToolbarContext<T extends DockTab = DockTab> {
+	stack: StackNode;
+	container: Container;
+	label: string;
+	activeTab: T | undefined;
+	collapsed: boolean;
+	maximized: boolean;
+	axis: Orientation | undefined;
+	canDock: boolean;
+	canCollapse: boolean;
+	canMaximize: boolean;
+	canFloat: boolean;
+	canPopout: boolean;
+	dock: (event?: Event) => boolean;
+	toggleCollapsed: (event?: Event) => boolean;
+	toggleMaximized: (event?: Event) => boolean;
+	float: (event?: Event) => boolean;
+	popout: (event?: Event) => boolean;
+	openMenu: (anchor: HTMLElement) => void;
+}
+```
+
+The state and the actions of a group. The `toolbar` snippet gets it as its first argument.
+
+- `stack`: The group.
+- `container`: The area that contains the group.
+- `label`: The accessible label of the group.
+- `activeTab`: The data of the active tab.
+- `collapsed`: `true` when the group shows only its header.
+- `maximized`: `true` when the group fills the workspace.
+- `axis`: The orientation of the split that contains the group. The value is `undefined` when no split contains the group.
+- `canDock`: `true` when the group is in a window and can move back into the docked layout.
+- `canCollapse`: `true` when the group can collapse or expand.
+- `canMaximize`: `true` when the group can start or stop filling the workspace.
+- `canFloat`: `true` when the group can move into a floating window.
+- `canPopout`: `true` when the group can move into a browser window.
+- `dock`, `toggleCollapsed`, `toggleMaximized`, `float`, and `popout`: Do the action on the group. Each returns `true` if the layout changed. Give them the event, so that `onLayoutChange` gets it.
+- `openMenu`: Opens the group menu at `anchor`. This function does nothing when the `menu` prop is `false`.
+
+## ToolbarButton
+
+```svelte
+<ToolbarButton aria-label="Float {group.label}" onclick={group.float}>
+	<FloatIcon />
+</ToolbarButton>
+```
+
+A button for the `toolbar` snippet. Users move between the buttons of a toolbar with the arrow keys. This component is `ToolbarButton` from `@ui-sdk/svelte/toolbar`, and takes the same props.
+
+## ToolbarToggle
+
+```svelte
+<ToolbarToggle
+	aria-label="Maximize {group.label}"
+	pressed={group.maximized}
+	onPressedChange={(_pressed, details) => {
+		if (!group.toggleMaximized(details.event)) {
+			details.cancel();
+		}
+	}}
+>
+	<MaximizeIcon />
+</ToolbarToggle>
+```
+
+A button with a pressed state for the `toolbar` snippet. This component is `Toggle` from `@ui-sdk/svelte/toggle`, and takes the same props, for example `pressed` and `onPressedChange`. If the action does not change the layout, for example because `onLayoutChange` canceled it, call `details.cancel()` so that the toggle keeps its state.
+
+## WorkspaceClasses
+
+```ts
+type WorkspaceClasses = Partial<Record<WorkspacePart, ClassValue>>;
+```
+
+The classes for the elements that the workspace renders. A value can be a string, an array, or an object, the same as the `class` attribute in Svelte. Refer to [Styling](/docs/styling#classes).
+
+## WorkspacePart
+
+```ts
+type WorkspacePart =
+	| "stack"
+	| "header"
+	| "tabList"
+	| "tab"
+	| "tabTitle"
+	| "tabClose"
+	| "toolbar"
+	| "action"
+	| "menu"
+	| "menuItem"
+	| "body"
+	| "panel"
+	| "split"
+	| "splitPanel"
+	| "splitHandle"
+	| "window"
+	| "windowGrip"
+	| "windowHandle"
+	| "popout"
+	| "indicator";
+```
+
+The name of an element that the workspace renders. Use these names as keys in `WorkspaceClasses`.
+
+- `stack`: A group.
+- `header`: The header of a group. It contains the tab list and the toolbar.
+- `tabList`, `tab`, `tabTitle`, and `tabClose`: The tabs of a group and their parts.
+- `toolbar`: The toolbar of a group.
+- `action`: A default button in the toolbar.
+- `menu` and `menuItem`: The group menu and its items.
+- `body`: The area below the header of a group.
+- `panel`: The content area of one tab.
+- `split`, `splitPanel`, and `splitHandle`: A split, the area of one child, and a resize handle between two children.
+- `window`, `windowGrip`, and `windowHandle`: A floating window, its move handle, and its resize handles.
+- `popout`: The root element in a browser window.
+- `indicator`: The area that shows the drop location during a drag.
+
+## WorkspaceIcon
+
+```ts
+type WorkspaceIcon =
+	| "close"
+	| "collapse"
+	| "expand"
+	| "maximize"
+	| "restore"
+	| "more"
+	| "dock"
+	| "grip";
+```
+
+The name of an icon that the workspace shows. The `icon` snippet gets this name.
+
+- `close`: The close control on a tab.
+- `collapse` and `expand`: The button that collapses or expands a group.
+- `maximize` and `restore`: The button that makes a group fill the workspace, or stops it.
+- `more`: The button that opens the group menu.
+- `dock`: The button that moves a window back into the docked layout.
+- `grip`: The handle that moves a floating window.
+
+## WorkspaceMessages
+
+```ts
+interface WorkspaceMessages {
+	moved: (title: string, where: string) => string;
+	closed: (title: string) => string;
+	floated: (title: string) => string;
+	poppedOut: (title: string) => string;
+	docked: (title: string) => string;
+	group: (index: number) => string;
+	floatingWindows: string;
+}
+```
+
+The text that the workspace announces to screen readers, and the labels that it gives to groups and areas. Translate these values to localize the workspace.
+
+- `moved`: Announced when a tab or a group moves. `where` is a description of the new location, for example "a floating window".
+- `closed`: Announced when a tab closes.
+- `floated`: Announced when a tab or a group moves into a floating window.
+- `poppedOut`: Announced when a tab or a group moves into a browser window.
+- `docked`: Announced when a window moves back into the docked layout.
+- `group`: The label of a group that has no `title`. `index` starts at 1. Docked groups come first, then floating windows, then browser windows.
+- `floatingWindows`: The label of the area that contains the floating windows.
+
+## defaultMessages
+
+```ts
+const defaultMessages: WorkspaceMessages = {
+	moved: (title, where) => `${title} moved to ${where}.`,
+	closed: (title) => `${title} closed.`,
+	floated: (title) => `${title} is floating.`,
+	poppedOut: (title) => `${title} opened in a new window.`,
+	docked: (title) => `${title} docked.`,
+	floatingWindows: "Floating windows",
+	group: (index) => `Group ${index}`,
+};
+```
+
+The English messages that the workspace uses by default. The `messages` prop replaces some or all of them.

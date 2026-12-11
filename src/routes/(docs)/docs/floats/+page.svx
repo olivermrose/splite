@@ -1,0 +1,101 @@
+---
+order: 50
+title: Floats
+description: A floating window shows a group above the docked layout, in the workspace element. Learn how users float, move, resize, and dock windows, and how to control floating windows from your code.
+---
+
+## What Is a Floating Window?
+
+A floating window contains one group. It shows above the docked groups, in the workspace element, and users can move and resize it. The content of each tab keeps its state when the tab moves into a floating window or out of it.
+
+The floating windows are in `layout.floating`, from bottom to top. Each window has an `id`, a `stack`, and a `rect`. The id of the window is not the same as the id of its group. `rect` gives the position and the size of the window in pixels, relative to the workspace element.
+
+## Float a Tab or a Group
+
+Users can float a tab or a group in these ways:
+
+- drag the tab or the group out of the workspace, to a different part of the page
+- select **Float** for the tab, or **Float** for the group, in the group menu
+
+The menu is the only way to float a tab when the workspace fills the browser window, because then there is no space outside the workspace. A new window has the size of the group that it came from, from 240 by 160 pixels to 640 by 480 pixels. A window from the menu opens in the center of the workspace. Each new window is a little lower and to the right of the last window, so that the windows do not cover each other.
+
+To float a tab or a group from your code, use `controller.float` or `controller.floatStack`. To start with a floating window, add it to `createLayout`:
+
+```ts
+const layout = createLayout({
+	tabs,
+	root: stack(["editor"]),
+	floating: [
+		{
+			stack: stack(["outline"], { title: "Outline" }),
+			rect: { x: 40, y: 40, width: 280, height: 320 },
+		},
+	],
+});
+```
+
+## Move and Resize a Window
+
+Users move a window with a drag on the empty area of its header, or on its grip. The grip is a button at the start of the header. When the grip has the focus, the arrow keys move the window by 1 pixel. Hold `Shift` to move it by 10 pixels.
+
+Each window has eight resize handles, one on each edge and one on each corner. The bottom-right handle is in the tab order, so users can resize the window with the arrow keys. A window cannot be smaller than 200 by 120 pixels, and it stays in the workspace element.
+
+When users click or focus a window, the window moves to the top. This change has the reason `imperative`.
+
+## Dock a Window
+
+To move a window back into the docked layout, users can:
+
+- click the **Dock** button in the toolbar of the window
+- select **Dock** in the group menu
+- drag the window by its header to a tab list or to an edge of the workspace
+
+From your code, use `controller.dock` with the id of the window, not the id of the group. If you do not give a target, the group goes to the right of the layout and gets 30% of the width.
+
+A group in a floating window cannot collapse or fill the workspace, so its toolbar does not show the **Collapse** and **Maximize** buttons.
+
+## Turn Off Floating Windows
+
+To keep one tab out of floating windows, set `floatable: false` on the tab. A group that contains the tab also cannot float. To turn off floating windows for the full workspace, set the `floating` prop to `false`.
+
+```svelte
+<Workspace bind:layout floating={false}>
+```
+
+## Style a Window
+
+splite sets the position and the size of each window. Give the window a background, a border, and a shadow:
+
+```css
+[data-dock-window] {
+	border: 1px solid var(--border);
+	border-radius: 8px;
+	background: var(--surface);
+	box-shadow: 0 12px 32px -8px rgb(0 0 0 / 0.3);
+}
+
+[data-dock-window] > [data-dock-stack] {
+	overflow: hidden;
+	border-radius: inherit;
+}
+
+[data-dock-window][data-dragging] {
+	opacity: 0.9;
+}
+
+/* The resize handles are buttons. Remove the default button style. */
+[data-slot="dock-floating-handle"] {
+	padding: 0;
+	border: 0;
+	background: transparent;
+}
+```
+
+These elements are a part of each window:
+
+- The window has the `data-dock-window` attribute, with the window id as its value. It has `data-dragging` during a move or a resize.
+- The grip has `data-slot="dock-floating-grip"`. It shows the `grip` icon.
+- The resize handles are buttons with `data-slot="dock-floating-handle"`. splite sets only their position and size.
+- The group in the window has `data-dock-container="floating"`.
+
+You can also give classes to these elements with the `window`, `windowGrip`, and `windowHandle` parts of the `classes` prop. Refer to [Styling](/docs/styling).

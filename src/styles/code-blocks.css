@@ -1,0 +1,196 @@
+@import "@twinkleplop/theme-github";
+
+@layer components {
+	.code-block {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto auto;
+		grid-template-areas:
+			"label lang actions"
+			"code code code"
+			"caption caption caption";
+		margin-top: calc(var(--spacing) * 6);
+		border-top: 2px solid var(--color-ink);
+
+		&::before {
+			content: attr(data-language);
+			grid-area: label;
+			align-self: center;
+			font-size: var(--text-sm);
+			font-weight: 500;
+			letter-spacing: var(--tracking-wide);
+			text-transform: uppercase;
+		}
+
+		&:has(> .code-block-title)::before {
+			grid-area: lang;
+			padding-inline: calc(var(--spacing) * 3);
+			color: var(--color-muted);
+		}
+	}
+
+	.code-block-title {
+		grid-area: label;
+		align-self: center;
+		overflow: hidden;
+		font-family: var(--font-mono);
+		font-size: var(--text-sm);
+		font-weight: 700;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.code-block-body {
+		display: contents;
+	}
+
+	.code-block-actions {
+		grid-area: actions;
+		display: flex;
+		align-items: stretch;
+		min-height: calc(var(--spacing) * 9);
+		font-size: var(--text-sm);
+		font-weight: 500;
+		letter-spacing: var(--tracking-wide);
+		text-transform: uppercase;
+
+		@media (scripting: none) {
+			display: none;
+		}
+	}
+
+	.code-block-status {
+		align-self: center;
+		padding-inline: calc(var(--spacing) * 3);
+		color: var(--color-red);
+
+		&:empty {
+			display: none;
+		}
+	}
+
+	.code-block-copy {
+		padding-inline: calc(var(--spacing) * 3);
+		text-transform: inherit;
+		cursor: pointer;
+		transition: background-color 150ms var(--ease-out);
+
+		&:hover {
+			background-color: var(--color-red);
+			color: var(--color-surface);
+		}
+
+		&:focus-visible {
+			outline-offset: -2px;
+		}
+	}
+
+	.code-block-caption {
+		grid-area: caption;
+		margin-top: calc(var(--spacing) * 2);
+		font-size: var(--text-sm);
+		color: var(--color-muted);
+	}
+
+	.code-block pre {
+		grid-area: code;
+		overflow-x: auto;
+		padding-block: calc(var(--spacing) * 4);
+		border: 1px solid var(--color-ink);
+		background-color: var(--color-surface);
+		font-family: var(--font-mono);
+		font-size: 0.8125rem;
+		line-height: 1.7;
+		tab-size: 2;
+
+		code {
+			display: block;
+			width: max-content;
+			min-width: 100%;
+			counter-reset: line;
+		}
+
+		.l {
+			--line-bg: var(--color-surface);
+			--line-bar: transparent;
+
+			display: inline-block;
+			min-width: 100%;
+			padding-inline: calc(var(--spacing) * 4);
+			background-color: var(--line-bg);
+			box-shadow: inset 3px 0 0 var(--line-bar);
+		}
+	}
+
+	.code-block pre:has(.l + .l):not([data-language="bash"]) .l::before {
+		counter-increment: line;
+		content: counter(line);
+		position: sticky;
+		left: 0;
+		display: inline-block;
+		width: 4ch;
+		margin-right: 2ch;
+		margin-left: calc(var(--spacing) * -4);
+		padding-right: 1ch;
+		border-right: 1px solid var(--color-grid);
+		background-color: var(--line-bg);
+		box-shadow: inset 3px 0 0 var(--line-bar);
+		color: var(--color-muted);
+		text-align: right;
+	}
+
+	/* Annotations */
+	.code-block pre {
+		.l.highlight {
+			--line-bg: var(--color-teal-tint);
+			--line-bar: var(--color-teal);
+		}
+
+		.emphasis {
+			font-weight: 700;
+			text-decoration: underline 2px var(--color-red);
+			text-underline-offset: 3px;
+		}
+
+		.l.emphasis {
+			--line-bar: var(--color-red);
+
+			text-decoration: none;
+		}
+
+		&.has-focus .l:not(.focus),
+		.subdued {
+			opacity: 0.4;
+		}
+
+		.l.diff-add {
+			--line-bg: color-mix(in srgb, var(--color-teal) 14%, var(--color-surface));
+			--line-bar: var(--color-teal);
+		}
+
+		.l.diff-del {
+			--line-bg: color-mix(in srgb, var(--color-red) 12%, var(--color-surface));
+			--line-bar: var(--color-red);
+		}
+
+		.l.diff-mod {
+			--line-bar: var(--color-ink);
+		}
+
+		:is(.error, .warning, .info):not(.l) {
+			text-decoration: underline wavy 1px;
+			text-underline-offset: 3px;
+		}
+
+		.error {
+			text-decoration-color: var(--color-red);
+		}
+
+		.warning {
+			text-decoration-color: var(--color-red-dark);
+		}
+
+		.info {
+			text-decoration-color: var(--color-teal);
+		}
+	}
+}

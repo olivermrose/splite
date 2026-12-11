@@ -1,0 +1,219 @@
+---
+order: 70
+title: Styling
+description: splite renders plain elements with no colors, borders, or icons. Style each part of the workspace with your own classes or with its data attributes, and give the icons with a snippet.
+---
+
+## What splite Styles
+
+splite sets only the styles that the layout needs, for example `display: flex` and the sizes of the groups. These styles are inline. Do not change the `display`, `position`, or size of the elements that splite renders. splite does not set colors, borders, fonts, or spacing. You add them.
+
+There are two ways to style the workspace:
+
+- Give classes to its parts with the `classes` prop.
+- Target its data attributes in your CSS.
+
+You can use the two ways together.
+
+## Classes
+
+The `classes` prop takes a class for each part of the workspace. A value can be a string, an array, or an object, the same as the `class` attribute in Svelte. This example uses Tailwind CSS:
+
+```svelte title="App.svelte"
+<Workspace
+	bind:layout
+	class="bg-neutral-100"
+	classes={{
+		stack: "bg-white",
+		header: "border-b border-neutral-200",
+		tab: "flex items-center gap-2 px-3 text-sm aria-selected:font-semibold",
+		action: "grid size-6 place-items-center rounded hover:bg-neutral-100",
+		splitHandle: "bg-neutral-200 data-hovering:bg-blue-500",
+	}}
+>
+```
+
+These are the parts:
+
+- `stack`: a group.
+- `header`: the header of a group. It contains the tab list and the toolbar.
+- `tabList`: the tab list of a group.
+- `tab`: a tab.
+- `tabTitle`: the title in a tab.
+- `tabClose`: the close control in a tab.
+- `toolbar`: the toolbar of a group.
+- `action`: a default button in the toolbar.
+- `menu` and `menuItem`: the group menu and its items.
+- `body`: the area below the header of a group.
+- `panel`: the content area of one tab.
+- `split`, `splitPanel`, and `splitHandle`: a split, the area of one child, and a resize handle between two children.
+- `window`, `windowGrip`, and `windowHandle`: a floating window, its move handle, and its resize handles.
+- `popout`: the root element in a browser window.
+- `indicator`: the element that shows the drop location during a drag.
+
+## Data Attributes
+
+Each element also has data attributes. Some attributes identify the element, and some attributes show its state.
+
+The workspace:
+
+- `data-dock-workspace` is on the root element. It has `data-dragging` during a drag.
+- `data-dock-area` is on the area that contains the docked layout.
+
+A group:
+
+- `data-dock-stack` is on the group. Its value is the group id.
+- `data-dock-container` is `dock`, `floating`, or `popout`.
+- `data-collapsed` is on a collapsed group. `data-axis` then gives the orientation of the split that contains the group.
+- `data-maximized` is on a group that fills the workspace.
+
+The parts of a group:
+
+- `data-dock-header` is on the header.
+- `data-dock-tabbar` is on the tab list. Its value is the group id.
+- `data-dock-tab` is on a tab. Its value is the tab id. The active tab has `aria-selected="true"`.
+- `data-dock-tab-title` is on the title in a tab.
+- `data-dock-close` is on the close control in a tab.
+- `data-dock-fill` is on the empty area of the header, after the tabs. Users drag the group from this area.
+- `data-dock-toolbar` is on the toolbar.
+- `data-action` is on a default button in the toolbar. Its value is `dock`, `collapse`, `maximize`, or `more`. The **Collapse** and **Maximize** buttons have `data-pressed` when they are on.
+- `data-dock-body` is on the area below the header. It is hidden when the group is collapsed.
+- `data-dock-panel` is on the content area of a tab.
+- `data-dock-menu` is on the group menu.
+
+Splits use the resizable components of ui-sdk. A resize handle has `data-slot="resizable-handle"` and `data-orientation`. It has `data-hovering` when the pointer is on it, and `data-dragging` during a resize.
+
+Refer to [Floats](/docs/floats#style-a-window) for the attributes of floating windows, and to [Drag and Drop](/docs/drag-and-drop#show-the-drop-location) for the attributes of the drop indicator.
+
+## A Basic Theme
+
+This CSS gives the workspace borders, tabs, and visible resize handles:
+
+```css title="workspace.css"
+[data-dock-workspace] {
+	background: #f4f4f1;
+	font: 13px/1.4 system-ui, sans-serif;
+}
+
+[data-dock-stack] {
+	background: white;
+}
+
+[data-dock-header] {
+	box-shadow: inset 0 -1px #d6d6d0;
+}
+
+[data-dock-tab] {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	padding: 0 6px 0 12px;
+	border: 0;
+	border-inline-end: 1px solid #d6d6d0;
+	background: transparent;
+	color: #5d5d58;
+}
+
+[data-dock-tab][aria-selected="true"] {
+	color: #1b1b19;
+	box-shadow: inset 0 2px #2856c4;
+}
+
+[data-dock-tab]:focus-visible {
+	outline: 2px solid #2856c4;
+	outline-offset: -2px;
+}
+
+[data-dock-toolbar] {
+	align-items: center;
+	gap: 2px;
+	padding: 0 6px;
+}
+
+[data-action] {
+	display: grid;
+	place-items: center;
+	width: 24px;
+	height: 24px;
+	border: 0;
+	background: transparent;
+}
+
+[data-slot="resizable-handle"] {
+	background: #d6d6d0;
+}
+
+[data-slot="resizable-handle"][data-orientation="horizontal"] {
+	width: 1px;
+}
+
+[data-slot="resizable-handle"][data-orientation="vertical"] {
+	height: 1px;
+}
+
+[data-slot="resizable-handle"]:is([data-hovering], [data-dragging], :focus-visible) {
+	background: #2856c4;
+}
+```
+
+The group menu and the drag preview can show outside the workspace element. Do not make their styles depend on a parent element of the workspace.
+
+## Icons
+
+splite does not include icons. Give them with the `icon` snippet. The snippet gets the name of an icon:
+
+- `close`: the close control in a tab
+- `collapse` and `expand`: the **Collapse** button
+- `maximize` and `restore`: the **Maximize** button
+- `more`: the button that opens the group menu
+- `dock`: the button that moves a window back into the docked layout
+- `grip`: the move handle of a floating window
+
+```svelte title="App.svelte"
+<Workspace bind:layout>
+	<!-- … -->
+
+	{#snippet icon(name)}
+		<Icon {name} size={14} />
+	{/snippet}
+</Workspace>
+```
+
+The buttons have an accessible label, so the icons do not need one. Hide the icons from screen readers with `aria-hidden="true"`.
+
+## Header Size
+
+The `headerSize` prop sets the height of each group header, in pixels. The default is 34. A collapsed group has this size. splite also sets the `--dock-header-size` variable on the workspace element.
+
+splite sets the height of the header inline, and it uses the same value for the size of a collapsed group. Change the height with `headerSize`, not with CSS.
+
+## Collapsed Groups
+
+A collapsed group in a horizontal split is narrow, so its header must show the tabs in a column. Use `data-axis` to rotate the header:
+
+```css
+[data-dock-stack][data-collapsed][data-axis="horizontal"] [data-dock-header] {
+	flex-grow: 1;
+	writing-mode: vertical-rl;
+}
+
+[data-dock-stack][data-collapsed][data-axis="horizontal"] [data-dock-tab] {
+	padding: 12px 0 6px;
+	border-inline-end: 0;
+	border-block-end: 1px solid #d6d6d0;
+}
+```
+
+## Labels and Announcements
+
+splite announces changes to screen readers, for example "Editor moved to Sidebar." It also gives a label to each group that has no `title`. To change this text, for example to translate it, use the `messages` prop. Each message that you do not give uses the default from `defaultMessages`.
+
+```svelte title="App.svelte"
+<Workspace
+	bind:layout
+	messages={{
+		closed: (title) => `${title} geschlossen.`,
+		group: (index) => `Gruppe ${index}`,
+	}}
+>
+```
